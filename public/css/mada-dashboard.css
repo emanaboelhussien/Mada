@@ -1141,3 +1141,147 @@ body {
         grid-template-columns: 1fr;
     }
 }
+/* =========================================================
+   تنسيقات صفحة التدريب والمنح والنافذة المنبثقة للتفاصيل
+   ========================================================= */
+
+.empty-opportunities-msg {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 2rem;
+    color: #64748b;
+}
+
+.opp-modal-hidden {
+    display: none;
+}
+
+.opp-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.opp-modal-overlay.active {
+    display: flex;
+}
+
+.opp-modal-box {
+    background: #ffffff;
+    width: 100%;
+    max-width: 600px;
+    border-radius: 16px;
+    padding: 1.75rem;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    position: relative;
+    max-height: 88vh;
+    overflow-y: auto;
+    font-family: 'Tajawal', sans-serif;
+}
+
+.opp-modal-close {
+    position: absolute;
+    top: 1.25rem;
+    left: 1.25rem;
+    background: #f1f5f9;
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    cursor: pointer;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.opp-modal-close:hover {
+    background: #e2e8f0;
+}
+
+.opp-modal-badges {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+}
+
+.opp-modal-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #116A64;
+    margin: 0 0 1rem;
+}
+
+.opp-modal-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    background: #f8fafc;
+    padding: 1rem;
+    border-radius: 12px;
+    margin-bottom: 1.25rem;
+    font-size: 0.92rem;
+    color: #334155;
+}
+
+.opp-modal-section {
+    margin-bottom: 1.1rem;
+}
+
+.opp-modal-section h4 {
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+    color: #1e293b;
+}
+
+.opp-modal-section p {
+    margin: 0;
+    color: #475569;
+    line-height: 1.75;
+    white-space: pre-line;
+}
+
+.opp-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1rem;
+}
+
+.btn-modal-apply {
+    background: #116A64;
+    color: #ffffff;
+    padding: 0.65rem 1.4rem;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 700;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.btn-modal-apply:hover {
+    background: #0d544f;
+}
+
+.btn-modal-close-secondary {
+    background: #f1f5f9;
+    color: #334155;
+    border: none;
+    padding: 0.65rem 1.2rem;
+    border-radius: 10px;
+    font-family: 'Tajawal', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-modal-close-secondary:hover {
+    background: #e2e8f0;
+}

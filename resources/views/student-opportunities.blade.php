@@ -71,11 +71,12 @@
                 </div>
 
                 <div class="filter-select-group">
-                    <select id="oppFieldSelect" class="filter-select">
+                    <select id="oppFieldSelect" class="filter-select" onchange="applyOppFilters()">
                         <option value="">المجال، الحالة: مفتوحة/مغلقة</option>
-                        <option value="تطوير الويب">تطوير الويب - مفتوحة</option>
-                        <option value="الذكاء الاصطناعي">الذكاء الاصطناعي - مفتوحة</option>
+                        <option value="open">مفتوحة</option>
                         <option value="closed">مغلقة</option>
+                        <option value="field:تطوير الويب">تطوير الويب - مفتوحة</option>
+                        <option value="field:الذكاء الاصطناعي">الذكاء الاصطناعي - مفتوحة</option>
                     </select>
                     <button type="button" class="btn-apply-filter" onclick="applyOppFilters()">تطبيق</button>
                 </div>
@@ -86,17 +87,26 @@
         <div class="opportunities-grid" id="opportunitiesGrid">
             @forelse ($opportunities ?? [] as $opportunity)
                 @php
-                    $isOpen = ($opportunity->status ?? 'مفتوحة') === 'مفتوحة';
+                    $statusRaw = trim((string) ($opportunity->status ?? 'مفتوحة'));
+                    $isOpen = in_array(mb_strtolower($statusRaw), ['مفتوحة', 'open', 'active', '1'], true);
+                    $deadlineText = optional($opportunity->deadline)->format('d/m/Y') ?? 'غير محدد';
+                    $verifiedText = optional($opportunity->last_verified_at)->format('d/m/Y') ?? optional($opportunity->created_at)->format('d/m/Y');
+                    $searchableText = mb_strtolower(
+                        ($opportunity->title ?? '') . ' ' .
+                        ($opportunity->organization_name ?? '') . ' ' .
+                        ($opportunity->field ?? '') . ' ' .
+                        ($opportunity->type ?? '')
+                    );
                 @endphp
                 <div class="opp-card"
-                     data-title="{{ mb_strtolower($opportunity->title . ' ' . $opportunity->organization_name . ' ' . ($opportunity->field ?? '')) }}"
-                     data-type="{{ $opportunity->type }}"
-                     data-field="{{ $opportunity->field ?? '' }}"
+                     data-search="{{ $searchableText }}"
+                     data-type="{{ trim((string) ($opportunity->type ?? '')) }}"
+                     data-field="{{ trim((string) ($opportunity->field ?? '')) }}"
                      data-status="{{ $isOpen ? 'open' : 'closed' }}">
                     <div class="opp-badges">
                         <span class="badge badge-type">{{ $opportunity->type }}</span>
                         <span class="badge {{ $isOpen ? 'badge-open' : 'badge-closed' }}">
-                            {{ $opportunity->status ?? 'مفتوحة' }}
+                            {{ $isOpen ? 'مفتوحة' : 'مغلقة' }}
                         </span>
                     </div>
                     <h3 class="opp-title">{{ $opportunity->title }}</h3>
@@ -107,15 +117,30 @@
                                 ، المجال: {{ $opportunity->field }}
                             @endif
                         </p>
-                        <p>آخر موعد للتقديم: {{ optional($opportunity->deadline)->format('d/m/Y') ?? 'غير محدد' }}</p>
-                        <p>آخر تحقق: {{ optional($opportunity->last_verified_at)->format('d/m/Y') ?? optional($opportunity->created_at)->format('d/m/Y') }}</p>
+                        <p>آخر موعد للتقديم: {{ $deadlineText }}</p>
+                        <p>آخر تحقق: {{ $verifiedText }}</p>
                     </div>
                     <div class="opp-footer">
-                        <a href="javascript:void(0);" class="btn-details">التفاصيل</a>
+                        <button type="button"
+                                class="btn-details"
+                                onclick="openOppDetails(this)"
+                                data-opp-title='@json($opportunity->title ?? "")'
+                                data-opp-type='@json($opportunity->type ?? "")'
+                                data-opp-status='@json($isOpen ? "مفتوحة" : "مغلقة")'
+                                data-opp-is-open="{{ $isOpen ? '1' : '0' }}"
+                                data-opp-org='@json($opportunity->organization_name ?? "")'
+                                data-opp-field='@json($opportunity->field ?? "عام")'
+                                data-opp-deadline='@json($deadlineText)'
+                                data-opp-verified='@json($verifiedText)'
+                                data-opp-description='@json($opportunity->description ?? "لا يوجد وصف إضافي متاح لهذه الفرصة حالياً.")'
+                                data-opp-requirements='@json($opportunity->requirements ?? "")'
+                                data-opp-link='@json($opportunity->apply_url ?? $opportunity->link ?? $opportunity->url ?? "")'>
+                            التفاصيل
+                        </button>
                     </div>
                 </div>
             @empty
-                <p style="grid-column: 1 / -1; text-align: center; padding: 2rem;">
+                <p class="empty-opportunities-msg">
                     لا توجد فرص تدريب أو منح متاحة حالياً.
                 </p>
             @endforelse
@@ -123,39 +148,159 @@
     </main>
 </div>
 
+<!-- النافذة المنبثقة لتفاصيل الفرصة / المنحة -->
+<div class="opp-modal-overlay" id="oppDetailsModal" onclick="closeOppDetailsOnOverlay(event)">
+    <div class="opp-modal-box">
+        <button type="button" class="opp-modal-close" onclick="closeOppDetails()" title="إغلاق">
+            <i class="fas fa-times"></i>
+        </button>
+
+        <div class="opp-modal-badges">
+            <span class="badge badge-type" id="modalOppType"></span>
+            <span class="badge" id="modalOppStatus"></span>
+        </div>
+
+        <h3 class="opp-modal-title" id="modalOppTitle"></h3>
+
+        <div class="opp-modal-info-grid">
+            <div><strong>الجهة المعلنة:</strong> <span id="modalOppOrg"></span></div>
+            <div><strong>المجال:</strong> <span id="modalOppField"></span></div>
+            <div><strong>آخر موعد للتقديم:</strong> <span id="modalOppDeadline"></span></div>
+            <div><strong>تاريخ التحقق:</strong> <span id="modalOppVerified"></span></div>
+        </div>
+
+        <div class="opp-modal-section">
+            <h4>تفاصيل الفرصة</h4>
+            <p id="modalOppDescription"></p>
+        </div>
+
+        <div class="opp-modal-section opp-modal-hidden" id="modalRequirementsWrapper">
+            <h4>الشروط والمتطلبات</h4>
+            <p id="modalOppRequirements"></p>
+        </div>
+
+        <div class="opp-modal-actions">
+            <a href="#" target="_blank" rel="noopener" class="btn-modal-apply opp-modal-hidden" id="modalOppApplyBtn">
+                <span>رابط التقديم</span>
+                <i class="fas fa-external-link-alt"></i>
+            </a>
+            <button type="button" class="btn-modal-close-secondary" onclick="closeOppDetails()">إغلاق</button>
+        </div>
+    </div>
+</div>
+
 <script>
     let selectedOppType = 'all';
+
+    function safeParseData(val, fallback = '') {
+        if (!val) return fallback;
+        try {
+            return JSON.parse(val);
+        } catch (e) {
+            return val;
+        }
+    }
 
     function setTypeFilter(type, btn) {
         selectedOppType = type;
         document.querySelectorAll('.filter-tabs .filter-tab').forEach(tab => tab.classList.remove('active'));
-        btn.classList.add('active');
+        if (btn) btn.classList.add('active');
         applyOppFilters();
     }
 
     function applyOppFilters() {
-        const searchTerm = (document.getElementById('oppSearchInput').value || '').trim().toLowerCase();
-        const selectVal = document.getElementById('oppFieldSelect').value;
+        const searchInput = document.getElementById('oppSearchInput');
+        const selectEl = document.getElementById('oppFieldSelect');
+
+        const searchTerm = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        const selectVal = selectEl ? selectEl.value : '';
 
         document.querySelectorAll('#opportunitiesGrid .opp-card').forEach(card => {
-            const titleText = card.dataset.title || '';
-            const cardType = card.dataset.type || '';
-            const cardField = card.dataset.field || '';
-            const cardStatus = card.dataset.status || '';
+            const searchText = (card.dataset.search || '').toLowerCase();
+            const cardType = (card.dataset.type || '').trim();
+            const cardField = (card.dataset.field || '').trim();
+            const cardStatus = (card.dataset.status || '').trim();
 
-            const matchesSearch = !searchTerm || titleText.includes(searchTerm);
-            const matchesType = selectedOppType === 'all'
-                || (selectedOppType === 'منح' ? cardType.includes('منح') : cardType === selectedOppType);
+            const matchesSearch = !searchTerm || searchText.includes(searchTerm);
+
+            let matchesType = true;
+            if (selectedOppType === 'تدريب ميداني') {
+                matchesType = cardType.includes('تدريب');
+            } else if (selectedOppType === 'منح') {
+                matchesType = cardType.includes('منح') || cardType.includes('منحة');
+            }
 
             let matchesSelect = true;
-            if (selectVal === 'closed') {
+            if (selectVal === 'open') {
+                matchesSelect = (cardStatus === 'open');
+            } else if (selectVal === 'closed') {
                 matchesSelect = (cardStatus === 'closed');
-            } else if (selectVal) {
-                matchesSelect = (cardField === selectVal && cardStatus === 'open');
+            } else if (selectVal.startsWith('field:')) {
+                const chosenField = selectVal.replace('field:', '').trim();
+                matchesSelect = (cardField === chosenField && cardStatus === 'open');
             }
 
             card.style.display = (matchesSearch && matchesType && matchesSelect) ? '' : 'none';
         });
+    }
+
+    function openOppDetails(btn) {
+        const title = safeParseData(btn.dataset.oppTitle, '');
+        const type = safeParseData(btn.dataset.oppType, '');
+        const status = safeParseData(btn.dataset.oppStatus, '');
+        const isOpen = btn.dataset.oppIsOpen === '1';
+        const org = safeParseData(btn.dataset.oppOrg, '');
+        const field = safeParseData(btn.dataset.oppField, 'عام');
+        const deadline = safeParseData(btn.dataset.oppDeadline, 'غير محدد');
+        const verified = safeParseData(btn.dataset.oppVerified, '-');
+        const description = safeParseData(btn.dataset.oppDescription, 'لا يوجد وصف إضافي.');
+        const requirements = safeParseData(btn.dataset.oppRequirements, '');
+        const link = safeParseData(btn.dataset.oppLink, '');
+
+        document.getElementById('modalOppTitle').textContent = title;
+        document.getElementById('modalOppType').textContent = type;
+
+        const statusBadge = document.getElementById('modalOppStatus');
+        statusBadge.textContent = status;
+        statusBadge.className = 'badge ' + (isOpen ? 'badge-open' : 'badge-closed');
+
+        document.getElementById('modalOppOrg').textContent = org;
+        document.getElementById('modalOppField').textContent = field || 'عام';
+        document.getElementById('modalOppDeadline').textContent = deadline || 'غير محدد';
+        document.getElementById('modalOppVerified').textContent = verified || '-';
+        document.getElementById('modalOppDescription').textContent = description || 'لا يوجد وصف إضافي.';
+
+        const reqWrapper = document.getElementById('modalRequirementsWrapper');
+        const reqText = (requirements || '').trim();
+        if (reqText) {
+            document.getElementById('modalOppRequirements').textContent = reqText;
+            reqWrapper.classList.remove('opp-modal-hidden');
+        } else {
+            reqWrapper.classList.add('opp-modal-hidden');
+        }
+
+        const applyBtn = document.getElementById('modalOppApplyBtn');
+        const applyLink = (link || '').trim();
+        if (applyLink && isOpen) {
+            applyBtn.href = applyLink;
+            applyBtn.classList.remove('opp-modal-hidden');
+            applyBtn.style.display = 'inline-flex';
+        } else {
+            applyBtn.classList.add('opp-modal-hidden');
+            applyBtn.style.display = 'none';
+        }
+
+        document.getElementById('oppDetailsModal').classList.add('active');
+    }
+
+    function closeOppDetails() {
+        document.getElementById('oppDetailsModal').classList.remove('active');
+    }
+
+    function closeOppDetailsOnOverlay(event) {
+        if (event.target.id === 'oppDetailsModal') {
+            closeOppDetails();
+        }
     }
 </script>
 
