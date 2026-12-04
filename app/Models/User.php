@@ -24,6 +24,7 @@ class User extends Authenticatable
         'role',
         'entity_name',
         'entity_type',
+        'location',
         'website',
         'is_approved',
         'university',

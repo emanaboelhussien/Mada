@@ -5,9 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة تحكم الجهة - منصة مدى</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-    
     <link rel="stylesheet" href="{{ asset('css/entity-dashboard.css') }}">
 </head>
 <body>
@@ -22,24 +20,22 @@
             </div>
 
             <nav class="sidebar-nav">
-                <a href="#" class="nav-item active">
+                <a href="{{ route('entity.dashboard') }}" class="nav-item active">
                     <i class="fas fa-th-large"></i>
                     <span>لوحة الجهة</span>
                 </a>
-              <a href="{{ route('entity.students') }}" class="nav-item">
+                <a href="{{ route('entity.students') }}" class="nav-item">
                     <i class="fas fa-user-graduate"></i>
                     <span>الطلاب المتاحون</span>
                 </a>
-
-
-               <a href="{{ route('entity.requests') }}" class="nav-item">
-    <i class="far fa-paper-plane"></i>
-    <span>طلبات التواصل</span>
-</a>
-               <a href="{{ route('entity.profile') }}" class="nav-item">
-        <i class="far fa-building"></i>
-        <span>ملف الجهة</span>
-    </a>
+                <a href="{{ route('entity.requests') }}" class="nav-item">
+                    <i class="far fa-paper-plane"></i>
+                    <span>طلبات التواصل</span>
+                </a>
+                <a href="{{ route('entity.profile') }}" class="nav-item">
+                    <i class="far fa-building"></i>
+                    <span>ملف الجهة</span>
+                </a>
             </nav>
         </div>
 
@@ -77,7 +73,7 @@
                     <span class="stat-title">الطلاب الظاهرون</span>
                     <span class="stat-icon"><i class="fas fa-users"></i></span>
                 </div>
-                <div class="stat-value">0</div>
+                <div class="stat-value">{{ $studentsCount }}</div>
                 <div class="stat-note">ملفات مفعّلة للظهور للجهات</div>
             </div>
 
@@ -95,7 +91,7 @@
                     <span class="stat-title">طلبات التواصل</span>
                     <span class="stat-icon"><i class="far fa-envelope-open"></i></span>
                 </div>
-                <div class="stat-value">0</div>
+                <div class="stat-value">{{ $requestsCount }}</div>
                 <div class="stat-note">طلبات مرسلة للطلاب</div>
             </div>
 
@@ -104,7 +100,7 @@
                     <span class="stat-title">الموافقات</span>
                     <span class="stat-icon"><i class="far fa-check-circle"></i></span>
                 </div>
-                <div class="stat-value">0</div>
+                <div class="stat-value">{{ $approvedRequestsCount }}</div>
                 <div class="stat-note">طلاب وافقوا على مشاركة التواصل</div>
             </div>
         </section>
@@ -114,24 +110,28 @@
             <div class="panel-card">
                 <div class="panel-header">
                     <h2>أحدث الطلاب المتاحين</h2>
-                    <a href="#" class="panel-link">عرض الكل</a>
+                    <a href="{{ route('entity.students') }}" class="panel-link">عرض الكل</a>
                 </div>
 
-                <div class="student-item">
-                    <div class="student-meta">
-                        <h3>طالب نموذجي - تكنولوجيا المعلومات</h3>
-                        <p>الجامعة • المستوى الرابع • جاهز للتدريب العملي</p>
+                @forelse ($latestStudents as $student)
+                    <div class="student-item">
+                        <div class="student-meta">
+                            <h3>{{ $student->name }}{{ $student->major ? ' - ' . $student->major : '' }}</h3>
+                            <p>
+                                {{ $student->university ?? 'جامعة الأقصى' }} •
+                                {{ $student->level ?? 'طالب جامعي' }}
+                            </p>
+                        </div>
+                        <span class="badge-level">متاح للتواصل</span>
                     </div>
-                    <span class="badge-level">متاح للتواصل</span>
-                </div>
-
-                <div class="student-item">
-                    <div class="student-meta">
-                        <h3>طالبة نموذجية - علوم الحاسوب</h3>
-                        <p>الجامعة • المستوى الثالث • مهتمة بالمنح والدورات</p>
+                @empty
+                    <div class="student-item">
+                        <div class="student-meta">
+                            <h3>لا يوجد طلاب ظاهرون حالياً</h3>
+                            <p>سيظهر الطلاب هنا فور تفعيل ظهور ملفاتهم.</p>
+                        </div>
                     </div>
-                    <span class="badge-level">ملف مفعّل</span>
-                </div>
+                @endforelse
             </div>
 
             <div class="panel-card">
@@ -145,7 +145,7 @@
                             <h3>استعراض ملفات الطلاب</h3>
                             <p>تصفّحي الطلاب الذين فعّلوا خيار إظهار ملفهم للجهات.</p>
                         </div>
-                        <a href="#" class="btn-outline">استعراض</a>
+                        <a href="{{ route('entity.students') }}" class="btn-outline">استعراض</a>
                     </div>
 
                     <div class="action-box">
@@ -153,7 +153,7 @@
                             <h3>تحديث بيانات الجهة</h3>
                             <p>عدّلي اسم الجهة والنبذة ورابط التواصل الرسمي.</p>
                         </div>
-                        <a href="#" class="btn-outline">تعديل</a>
+                        <a href="{{ route('entity.profile') }}" class="btn-outline">تعديل</a>
                     </div>
                 </div>
             </div>

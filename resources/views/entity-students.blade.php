@@ -27,15 +27,14 @@
                     <i class="fas fa-user-graduate"></i>
                     <span>الطلاب المتاحون</span>
                 </a>
-              
-                  <a href="{{ route('entity.requests') }}" class="nav-item">
-    <i class="far fa-paper-plane"></i>
-    <span>طلبات التواصل</span>
-</a>
+                <a href="{{ route('entity.requests') }}" class="nav-item">
+                    <i class="far fa-paper-plane"></i>
+                    <span>طلبات التواصل</span>
+                </a>
                 <a href="{{ route('entity.profile') }}" class="nav-item">
-        <i class="far fa-building"></i>
-        <span>ملف الجهة</span>
-    </a>
+                    <i class="far fa-building"></i>
+                    <span>ملف الجهة</span>
+                </a>
             </nav>
         </div>
 
@@ -55,6 +54,12 @@
             </div>
         </header>
 
+        @if (session('success'))
+            <div style="background: #e6f4ea; color: #137333; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 600;">
+                {{ session('success') }}
+            </div>
+        @endif
+
         <div class="students-toolbar">
             <div class="search-box">
                 <input type="text" id="studentSearch" class="search-input" placeholder="ابحثي بالاسم أو التخصص أو الجامعة...">
@@ -68,51 +73,54 @@
         </div>
 
         <section class="students-grid">
-            <article class="student-card" data-search="أحمد منصور تكنولوجيا المعلومات الجامعة الإسلامية" data-major="تكنولوجيا المعلومات">
-                <div>
-                    <div class="student-card-top">
-                        <div>
-                            <h2 class="student-name">أحمد منصور</h2>
-                            <p class="student-sub">الجامعة الإسلامية - تكنولوجيا المعلومات - المستوى الرابع</p>
+            @forelse ($students as $student)
+                <article
+                    class="student-card"
+                    data-search="{{ $student->name }} {{ $student->major }} {{ $student->university }}"
+                    data-major="{{ $student->major }}"
+                >
+                    <div>
+                        <div class="student-card-top">
+                            <div>
+                                <h2 class="student-name">{{ $student->name }}</h2>
+                                <p class="student-sub">
+                                    {{ $student->university ?? 'جامعة غير محددة' }} -
+                                    {{ $student->major ?? 'تخصص غير محدد' }}
+                                    @if ($student->level)
+                                        - {{ $student->level }}
+                                    @endif
+                                </p>
+                            </div>
+                            <span class="badge-level">متاح للجهات</span>
                         </div>
-                        <span class="badge-level">متاح للجهات</span>
+
+                        <p class="student-bio">
+                            {{ $student->bio ?? 'طالب مسجل في منصة مدى ومفعّل للظهور أمام الجهات.' }}
+                        </p>
                     </div>
 
-                    <p class="student-bio">مهتم بتطوير الويب وبناء واجهات مستخدم حديثة، جاهز للتدريب العملي.</p>
-                </div>
-
-                <div class="student-card-footer">
-                    <span class="student-sub">
-                        <a href="#" class="panel-link">
-                            <i class="fas fa-external-link-alt"></i> معرض الأعمال
-                        </a>
-                    </span>
-                    <button type="button" class="btn-outline" onclick="openContactModal('أحمد منصور')">
-                        طلب تواصل
-                    </button>
-                </div>
-            </article>
-
-            <article class="student-card" data-search="سارة الخطيب علوم الحاسوب جامعة الأزهر" data-major="علوم الحاسوب">
-                <div>
-                    <div class="student-card-top">
-                        <div>
-                            <h2 class="student-name">سارة الخطيب</h2>
-                            <p class="student-sub">جامعة الأزهر - علوم الحاسوب - المستوى الثالث</p>
-                        </div>
-                        <span class="badge-level">متاح للجهات</span>
+                    <div class="student-card-footer">
+                        <span class="student-sub">
+                            @if (!empty($student->portfolio))
+                                <a href="{{ $student->portfolio }}" target="_blank" rel="noopener" class="panel-link">
+                                    <i class="fas fa-external-link-alt"></i> معرض الأعمال
+                                </a>
+                            @else
+                                ملف تعريفي مفعّل
+                            @endif
+                        </span>
+                        <button
+                            type="button"
+                            class="btn-outline"
+                            onclick="openContactModal({{ $student->id }}, @js($student->name))"
+                        >
+                            طلب تواصل
+                        </button>
                     </div>
-
-                    <p class="student-bio">مهتمة بالبرمجة وقواعد البيانات وتبحث عن فرص تدريبية ودورات تخصصية.</p>
-                </div>
-
-                <div class="student-card-footer">
-                    <span class="student-sub">ملف تعريفي مفعّل</span>
-                    <button type="button" class="btn-outline" onclick="openContactModal('سارة الخطيب')">
-                        طلب تواصل
-                    </button>
-                </div>
-            </article>
+                </article>
+            @empty
+                <p style="color: #64748b; padding: 16px;">لا يوجد طلاب متاحون للظهور حالياً.</p>
+            @endforelse
         </section>
     </main>
 </div>
@@ -122,10 +130,26 @@
     <div class="modal-box">
         <h2 class="modal-title">إرسال طلب تواصل</h2>
         <p class="modal-desc" id="contactModalDesc">هل ترغبين بإرسال طلب تواصل للطالب؟</p>
-        <div class="modal-actions">
-            <button type="button" class="btn-modal-confirm" id="confirmContactBtn">تأكيد الطلب</button>
-            <button type="button" class="btn-modal-cancel" onclick="closeContactModal()">إلغاء</button>
-        </div>
+
+        <form action="{{ route('entity.requests.store') }}" method="POST" id="contactRequestForm">
+            @csrf
+            <input type="hidden" name="student_id" id="modalStudentId">
+
+            <div class="form-group" style="margin-bottom: 12px; text-align: right;">
+                <label class="form-label" for="opportunityTitleInput">عنوان الفرصة / السبب</label>
+                <input type="text" id="opportunityTitleInput" name="opportunity_title" class="form-control" placeholder="مثال: برنامج تدريب تطوير الويب">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px; text-align: right;">
+                <label class="form-label" for="requestMessageInput">رسالة مبدئية</label>
+                <textarea id="requestMessageInput" name="message" class="form-control" rows="3" placeholder="اكتبي رسالة مختصرة للطالب..."></textarea>
+            </div>
+
+            <div class="modal-actions">
+                <button type="submit" class="btn-modal-confirm">تأكيد الطلب</button>
+                <button type="button" class="btn-modal-cancel" onclick="closeContactModal()">إلغاء</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -170,22 +194,16 @@
 
     const contactModal = document.getElementById('contactModal');
     const contactModalDesc = document.getElementById('contactModalDesc');
-    const confirmContactBtn = document.getElementById('confirmContactBtn');
+    const modalStudentId = document.getElementById('modalStudentId');
 
-    function openContactModal(studentName) {
+    function openContactModal(studentId, studentName) {
+        modalStudentId.value = studentId;
         contactModalDesc.textContent = 'إرسال طلب تواصل إلى: ' + studentName;
         contactModal.style.display = 'flex';
     }
 
     function closeContactModal() {
         contactModal.style.display = 'none';
-    }
-
-    if (confirmContactBtn) {
-        confirmContactBtn.addEventListener('click', () => {
-            closeContactModal();
-            alert('تم تسجيل طلب التواصل مبدئياً.');
-        });
     }
 
     document.addEventListener('keydown', (event) => {

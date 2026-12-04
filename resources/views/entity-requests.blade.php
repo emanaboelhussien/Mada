@@ -27,15 +27,14 @@
                     <i class="fas fa-user-graduate"></i>
                     <span>الطلاب المتاحون</span>
                 </a>
-               
-                  <a href="{{ route('entity.requests') }}" class="nav-item active">
-    <i class="far fa-paper-plane"></i>
-    <span>طلبات التواصل</span>
-</a>
+                <a href="{{ route('entity.requests') }}" class="nav-item active">
+                    <i class="far fa-paper-plane"></i>
+                    <span>طلبات التواصل</span>
+                </a>
                 <a href="{{ route('entity.profile') }}" class="nav-item">
-        <i class="far fa-building"></i>
-        <span>ملف الجهة</span>
-    </a>
+                    <i class="far fa-building"></i>
+                    <span>ملف الجهة</span>
+                </a>
             </nav>
         </div>
 
@@ -69,47 +68,50 @@
         </div>
 
         <section class="requests-list">
-            <article class="request-card" data-status="pending" data-search="أحمد منصور تكنولوجيا المعلومات تدريب عملي">
-                <div class="request-info">
-                    <div class="request-top">
-                        <h2 class="request-student-name">أحمد منصور</h2>
-                        <span class="status-badge status-pending">قيد الانتظار</span>
+            @forelse ($requests as $req)
+                @php
+                    $statusLabel = match ($req->status) {
+                        'approved' => 'تمت الموافقة',
+                        'rejected' => 'مرفوض',
+                        default => 'قيد الانتظار',
+                    };
+                    $statusClass = match ($req->status) {
+                        'approved' => 'status-approved',
+                        'rejected' => 'status-rejected',
+                        default => 'status-pending',
+                    };
+                    $studentName = $req->student->name ?? 'طالب';
+                    $studentMajor = $req->student->major ?? 'تخصص غير محدد';
+                @endphp
+                <article
+                    class="request-card"
+                    data-status="{{ $req->status }}"
+                    data-search="{{ $studentName }} {{ $studentMajor }} {{ $req->opportunity_title }}"
+                >
+                    <div class="request-info">
+                        <div class="request-top">
+                            <h2 class="request-student-name">{{ $studentName }}</h2>
+                            <span class="status-badge {{ $statusClass }}">{{ $statusLabel }}</span>
+                        </div>
+                        <p class="request-meta">
+                            {{ $studentMajor }} • الفرصة: {{ $req->opportunity_title ?? 'تواصل عام' }} •
+                            {{ $req->created_at?->diffForHumans() }}
+                        </p>
+                        <p class="request-note">{{ $req->message ?? 'لا توجد رسالة إضافية.' }}</p>
                     </div>
-                    <p class="request-meta">تكنولوجيا المعلومات • الفرصة: برنامج تدريب تطوير الويب • أُرسل منذ يومين</p>
-                    <p class="request-note">رسالة مبدئية لدعوة الطالب لمقابلة تعريفية حول فرصة التدريب العملي.</p>
-                </div>
-                <div class="request-actions">
-                    <button type="button" class="btn-outline" onclick="openRequestModal('أحمد منصور', 'قيد الانتظار')">عرض التفاصيل</button>
-                </div>
-            </article>
-
-            <article class="request-card" data-status="approved" data-search="سارة الخطيب علوم الحاسوب منحة تدريبية">
-                <div class="request-info">
-                    <div class="request-top">
-                        <h2 class="request-student-name">سارة الخطيب</h2>
-                        <span class="status-badge status-approved">تمت الموافقة</span>
+                    <div class="request-actions">
+                        <button
+                            type="button"
+                            class="btn-outline"
+                            onclick="openRequestModal(@js($studentName), @js($statusLabel), @js($req->message ?? ''))"
+                        >
+                            عرض التفاصيل
+                        </button>
                     </div>
-                    <p class="request-meta">علوم الحاسوب • الفرصة: دورة قواعد البيانات • أُرسل قبل 5 أيام</p>
-                    <p class="request-note">وافق الطالب على مشاركة بيانات التواصل لبدء تنسيق المواعيد.</p>
-                </div>
-                <div class="request-actions">
-                    <button type="button" class="btn-outline" onclick="openRequestModal('سارة الخطيب', 'تمت الموافقة')">عرض التفاصيل</button>
-                </div>
-            </article>
-
-            <article class="request-card" data-status="rejected" data-search="ليلى حسن تصميم واجهات">
-                <div class="request-info">
-                    <div class="request-top">
-                        <h2 class="request-student-name">ليلى حسن</h2>
-                        <span class="status-badge status-rejected">مرفوض</span>
-                    </div>
-                    <p class="request-meta">تكنولوجيا المعلومات • الفرصة: تدريب واجهات المستخدم • أُرسل قبل أسبوع</p>
-                    <p class="request-note">تم إغلاق الطلب لعدم توافق المواعيد الحالية مع جدول الطالبة.</p>
-                </div>
-                <div class="request-actions">
-                    <button type="button" class="btn-outline" onclick="openRequestModal('ليلى حسن', 'مرفوض')">عرض التفاصيل</button>
-                </div>
-            </article>
+                </article>
+            @empty
+                <p style="color: #64748b; padding: 16px;">لا توجد طلبات تواصل مرسلة حتى الآن.</p>
+            @endforelse
         </section>
     </main>
 </div>
@@ -157,9 +159,9 @@
     const requestModalTitle = document.getElementById('requestModalTitle');
     const requestModalDesc = document.getElementById('requestModalDesc');
 
-    function openRequestModal(name, status) {
+    function openRequestModal(name, status, note) {
         requestModalTitle.textContent = 'طلب تواصل: ' + name;
-        requestModalDesc.textContent = 'الحالة الحالية للطلب: ' + status + ' (معاينة واجهة تجريبية).';
+        requestModalDesc.textContent = 'الحالة الحالية: ' + status + (note ? ' — ' + note : '');
         requestModal.style.display = 'flex';
     }
 

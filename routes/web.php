@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\EntityController;
 use App\Http\Controllers\EntityRegisterController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ProfileController;
+use App\Models\ContactRequest;
 use App\Models\Opportunity;
 use App\Models\Question;
 use App\Models\User;
@@ -99,8 +101,29 @@ Route::middleware('auth')->group(function () {
         return view('student-opportunities', compact('opportunities'));
     })->name('student.opportunities');
 
-    // صفحة الطلبات
-    Route::view('/student/requests', 'student-requests')->name('student.requests');
+    // صفحة الطلبات (عرض الطلبات الواردة من الجهات)
+    Route::get('/student/requests', function () {
+        $incomingRequests = ContactRequest::with('entity')
+            ->where('student_id', Auth::id())
+            ->latest()
+            ->get();
+
+        return view('student-requests', compact('incomingRequests'));
+    })->name('student.requests');
+
+    // قبول أو رفض طلب تواصل من جهة
+    Route::post('/student/requests/{contactRequest}/respond', function (Request $request, ContactRequest $contactRequest) {
+        abort_unless($contactRequest->student_id === Auth::id(), 403);
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:approved,rejected'],
+        ]);
+
+        $contactRequest->update(['status' => $validated['status']]);
+
+        return redirect()->route('student.requests')
+            ->with('status', $validated['status'] === 'approved' ? 'تم قبول طلب التواصل.' : 'تم رفض طلب التواصل.');
+    })->name('student.requests.respond');
 
     // صفحة الاختبار (تحديد المستوى من 20 سؤالاً: تطوير ويب / ذكاء اصطناعي)
     Route::get('/student/exam', [ExamController::class, 'show'])->name('student.exam');
@@ -244,24 +267,35 @@ Route::get('/system-messages', function () {
     return view('system-messages');
 })->name('system.messages');
 
-// مسارات الجهة
-Route::get('/entity/dashboard', function () {
-    return view('entity-dashboard');
-})->name('entity.dashboard');
+// مسارات الجهة المحمية (تتطلب تسجيل دخول + دور entity)
+Route::middleware('auth')->group(function () {
+    Route::get('/entity/dashboard', function () {
+        abort_unless(Auth::user()->role === 'entity', 403);
+        return app(EntityController::class)->dashboard();
+    })->name('entity.dashboard');
 
-Route::get('/entity/students', function () {
-    $students = User::where('role', 'student')
-        ->where('is_visible', true)
-        ->latest()
-        ->get();
+    Route::get('/entity/students', function () {
+        abort_unless(Auth::user()->role === 'entity', 403);
+        return app(EntityController::class)->students();
+    })->name('entity.students');
 
-    return view('entity-students', compact('students'));
-})->name('entity.students');
+    Route::get('/entity/requests', function (Request $request) {
+        abort_unless(Auth::user()->role === 'entity', 403);
+        return app(EntityController::class)->requests($request);
+    })->name('entity.requests');
 
-Route::get('/entity/requests', function () {
-    return view('entity-requests');
-})->name('entity.requests');
+    Route::post('/entity/requests', function (Request $request) {
+        abort_unless(Auth::user()->role === 'entity', 403);
+        return app(EntityController::class)->storeRequest($request);
+    })->name('entity.requests.store');
 
-Route::get('/entity/profile', function () {
-    return view('entity-profile');
-})->name('entity.profile');
+    Route::get('/entity/profile', function () {
+        abort_unless(Auth::user()->role === 'entity', 403);
+        return app(EntityController::class)->profile();
+    })->name('entity.profile');
+
+    Route::post('/entity/profile', function (Request $request) {
+        abort_unless(Auth::user()->role === 'entity', 403);
+        return app(EntityController::class)->updateProfile($request);
+    })->name('entity.profile.update');
+});
