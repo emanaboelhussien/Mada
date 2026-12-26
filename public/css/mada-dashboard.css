@@ -31,6 +31,7 @@ body {
     position: sticky;
     top: 0;
     height: 100vh;
+    overflow-y: auto;
     flex-shrink: 0;
 }
 
@@ -82,16 +83,73 @@ body {
     font-weight: 700;
 }
 
+.nav-item-requests {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nav-badge-pending {
+    background: #C53030;
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+}
+
 .sidebar-footer {
     border-top: 1px solid #F3F4F6;
     padding-top: 1rem;
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.sidebar-footer .logout-form {
+    width: 100%;
+}
+
+.sidebar-footer .nav-item.logout-link,
+.sidebar-footer button.logout-link {
+    width: 100%;
+    background-color: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #B91C1C;
+    border-radius: 0.65rem;
+    padding: 0.8rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    text-align: right;
+    text-decoration: none;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.sidebar-footer .nav-item.logout-link:hover,
+.sidebar-footer button.logout-link:hover,
+.sidebar-footer .nav-item.logout-link:focus-visible,
+.sidebar-footer button.logout-link:focus-visible {
+    background-color: #DC2626;
+    border-color: #DC2626;
+    color: #FFFFFF;
+}
+
+.sidebar-footer .nav-item:not(.logout-link) {
+    background-color: #F9FAFB;
+    border: 1px solid #E5E7EB;
 }
 
 /* --- المحتوى الرئيسي --- */
 .main-content {
     flex: 1;
     min-width: 0;
-    padding: 2rem 3rem 2.5rem;
+    padding: 1.75rem 3rem 2.5rem;
     max-width: 1200px;
 }
 
@@ -103,6 +161,16 @@ body {
     font-size: 1.85rem;
     font-weight: 800;
     color: #111827;
+}
+
+.notice-banner {
+    background: #E1F0EE;
+    color: #116A64;
+    border-right: 4px solid #116A64;
+    padding: 0.9rem 1.2rem;
+    border-radius: 10px;
+    margin-bottom: 1.25rem;
+    font-weight: 700;
 }
 
 /* --- البطاقات الثلاث العلوية --- */
@@ -135,6 +203,15 @@ body {
     font-size: 1.4rem;
     font-weight: 800;
     color: #111827;
+}
+
+.stat-pending-link {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: #B7791F;
+    font-weight: 700;
+    text-decoration: none;
 }
 
 /* --- الشبكة السفلية (4 بطاقات) --- */
@@ -170,6 +247,10 @@ body {
     font-size: 0.85rem;
     color: #6B7280;
     margin-top: 0.25rem;
+}
+
+.card-subtitle-spaced {
+    margin: 1rem 0;
 }
 
 /* بطاقة المهارات */
@@ -213,6 +294,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.75rem;
     padding-bottom: 0.75rem;
     border-bottom: 1px solid #F3F4F6;
 }
@@ -222,10 +304,15 @@ body {
     padding-bottom: 0;
 }
 
+.opp-info {
+    min-width: 0;
+}
+
 .opp-info h4 {
     font-size: 0.95rem;
     font-weight: 600;
     color: #1F2937;
+    overflow-wrap: anywhere;
 }
 
 .badge {
@@ -233,6 +320,7 @@ body {
     border-radius: 999px;
     font-size: 0.75rem;
     font-weight: 700;
+    flex-shrink: 0;
 }
 
 .badge-open {
@@ -339,14 +427,16 @@ body {
 .activities-list {
     display: flex;
     flex-direction: column;
-    gap: 0.95rem;
-    padding-bottom: 0.25rem;
+    gap: 0.85rem;
+    padding-bottom: 0.35rem;
 }
 
 .activity-item {
     display: flex;
     align-items: flex-start;
-    gap: 0.75rem;
+    gap: 0.7rem;
+    width: 100%;
+    direction: rtl;
     font-size: 0.85rem;
 }
 
@@ -373,9 +463,12 @@ body {
 
 .activity-text {
     flex: 1;
+    min-width: 0;
+    text-align: right;
     color: #374151;
     font-weight: 500;
     line-height: 1.55;
+    overflow-wrap: anywhere;
 }
 
 .activity-time {
@@ -395,10 +488,14 @@ body {
         height: auto;
         position: static;
     }
+    .main-content {
+        padding: 1.5rem 1.25rem 2rem;
+    }
     .stats-grid, .details-grid {
         grid-template-columns: 1fr;
     }
 }
+
 /* --- تنسيقات صفحة ملفي الشخصي --- */
 .profile-card {
     background-color: #FFFFFF;
@@ -572,6 +669,7 @@ body {
 .btn-cancel:hover {
     background-color: #F3F4F6;
 }
+
 /* --- تنسيقات صفحة التدريب والمنح --- */
 .filter-section {
     margin-bottom: 2rem;
@@ -749,6 +847,7 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
 /* --- تنسيقات صفحة الطلبات --- */
 .requests-tabs {
     display: flex;
@@ -933,6 +1032,7 @@ body {
     direction: ltr;
     justify-content: flex-end;
 }
+
 /* --- تنسيقات صفحة الاختبار --- */
 .header-subtitle {
     font-size: 0.95rem;
@@ -1154,6 +1254,7 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
 /* =========================================================
    تنسيقات صفحة التدريب والمنح والنافذة المنبثقة للتفاصيل
    ========================================================= */
@@ -1276,6 +1377,7 @@ body {
     border-radius: 10px;
     text-decoration: none;
     font-weight: 700;
+    display: inline-flex;
     align-items: center;
     gap: 0.45rem;
 }
@@ -1297,49 +1399,4 @@ body {
 
 .btn-modal-close-secondary:hover {
     background: #e2e8f0;
-}
-.sidebar-footer {
-    border-top: 1px solid #F3F4F6;
-    padding-top: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.sidebar-footer .logout-form {
-    width: 100%;
-}
-
-.sidebar-footer .nav-item.logout-link,
-.sidebar-footer button.logout-link {
-    width: 100%;
-    background-color: #FEF2F2;
-    border: 1px solid #FECACA;
-    color: #B91C1C;
-    border-radius: 0.65rem;
-    padding: 0.8rem 1rem;
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    text-align: right;
-    text-decoration: none;
-    font-family: 'Tajawal', sans-serif;
-    font-size: 1rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-
-.sidebar-footer .nav-item.logout-link:hover,
-.sidebar-footer button.logout-link:hover,
-.sidebar-footer .nav-item.logout-link:focus-visible,
-.sidebar-footer button.logout-link:focus-visible {
-    background-color: #DC2626;
-    border-color: #DC2626;
-    color: #FFFFFF;
-}
-
-.sidebar-footer .nav-item:not(.logout-link) {
-    background-color: #F9FAFB;
-    border: 1px solid #E5E7EB;
 }

@@ -8,38 +8,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
     <!-- Font Awesome للأيقونات -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- ملف التنسيق الخاص بلوحة التحكم -->
+    <!-- ملف التنسيق الأساسي للوحة التحكم -->
     <link rel="stylesheet" href="{{ asset('css/mada-dashboard.css') }}">
-    <style>
-        .main-content {
-            padding-top: 1.75rem;
-        }
-        .activities-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.85rem;
-            padding-bottom: 0.35rem;
-        }
-        .activity-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.65rem;
-        }
-        .activity-icon {
-            flex-shrink: 0;
-            margin-top: 0.15rem;
-        }
-        .activity-text {
-            flex: 1;
-            line-height: 1.55;
-        }
-        .activity-time {
-            flex-shrink: 0;
-            white-space: nowrap;
-            font-size: 0.82rem;
-            color: #64748b;
-        }
-    </style>
+    <!-- ملف التنسيق المخصص لصفحة لوحة الطالب -->
+    <link rel="stylesheet" href="{{ asset('css/mada-student-dashboard.css') }}">
 </head>
 <body>
 
@@ -67,7 +39,56 @@
         ? max(0, min(100, round(($examScore / 20) * 100)))
         : 0;
 
-    $activities = $activities ?? collect();
+    $activitiesCollection = collect($activities ?? []);
+
+    $latestOpportunities = $latestOpportunities ?? (
+        class_exists(\App\Models\Opportunity::class)
+            ? \App\Models\Opportunity::latest()->take(3)->get()
+            : collect()
+    );
+
+    $fallbackActivities = collect();
+
+    if ($examCompleted) {
+        $scoreText = !is_null($examScore) ? " ({$examScore}/20)" : '';
+        $fallbackActivities->push((object) [
+            'title' => "أكملت اختبار تحديد المستوى — {$examTrackName}{$scoreText}",
+            'created_at' => $user->exam_completed_at ?? $user->updated_at ?? now(),
+        ]);
+    }
+
+    if ($requestsCount > 0) {
+        $fallbackActivities->push((object) [
+            'title' => "لديك {$requestsCount} طلب تواصل مقبول",
+            'created_at' => $user->updated_at ?? now(),
+        ]);
+    }
+
+    if ($isVisible) {
+        $fallbackActivities->push((object) [
+            'title' => 'تم تفعيل ظهور ملفك للجهات الموثقة',
+            'created_at' => $user->updated_at ?? now(),
+        ]);
+    }
+
+    if ($hasBio) {
+        $fallbackActivities->push((object) [
+            'title' => 'تمت إضافة نبذة شخصية إلى ملفك',
+            'created_at' => $user->updated_at ?? now(),
+        ]);
+    }
+
+    if ($fallbackActivities->isEmpty() && $user) {
+        $fallbackActivities->push((object) [
+            'title' => 'تم إنشاء حسابك في منصة مدى',
+            'created_at' => $user->created_at ?? now(),
+        ]);
+    }
+
+    $displayActivities = $activitiesCollection
+        ->concat($fallbackActivities)
+        ->unique('title')
+        ->take(4);
 @endphp
 
 <div class="dashboard-wrapper">
@@ -99,14 +120,13 @@
                 <span>التدريب والمنح</span>
             </a>
             <a href="{{ route('student.requests') }}"
-               class="nav-item {{ request()->routeIs('student.requests*') ? 'active' : '' }}"
-               style="display: flex; align-items: center; justify-content: space-between;">
+               class="nav-item nav-item-requests {{ request()->routeIs('student.requests*') ? 'active' : '' }}">
                 <span>
                     <i class="far fa-envelope"></i>
                     <span>الطلبات</span>
                 </span>
                 @if ($pendingRequestsCount > 0)
-                    <span style="background: #C53030; color: #FFFFFF; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px;">
+                    <span class="nav-badge-pending">
                         {{ $pendingRequestsCount }}
                     </span>
                 @endif
@@ -138,7 +158,7 @@
         </header>
 
         @if (session('success'))
-            <div style="background: #E1F0EE; color: #116A64; border-right: 4px solid #116A64; padding: 0.9rem 1.2rem; border-radius: 10px; margin-bottom: 1.25rem; font-weight: 700;">
+            <div class="notice-banner">
                 {{ session('success') }}
             </div>
         @endif
@@ -159,7 +179,7 @@
                 <span class="stat-title">طلبات تواصل مقبولة</span>
                 <strong class="stat-value">{{ $requestsCount }}</strong>
                 @if ($pendingRequestsCount > 0)
-                    <a href="{{ route('student.requests') }}" style="display: block; margin-top: 0.35rem; font-size: 0.8rem; color: #B7791F; font-weight: 700; text-decoration: none;">
+                    <a href="{{ route('student.requests') }}" class="stat-pending-link">
                         لديك {{ $pendingRequestsCount }} طلب بانتظار الرد
                     </a>
                 @endif
@@ -190,7 +210,7 @@
                         <a href="{{ route('student.exam') }}" class="card-link">إعادة الاختبار أو تغيير المجال</a>
                     </div>
                 @else
-                    <p class="card-subtitle" style="margin: 1rem 0;">
+                    <p class="card-subtitle card-subtitle-spaced">
                         لم تقم بإجراء اختبار تحديد المستوى بعد (متاح في تطوير الويب والذكاء الاصطناعي من 20 سؤالاً).
                     </p>
                     <div class="card-footer">
@@ -204,9 +224,31 @@
                 <div class="card-header">
                     <h3>التدريب والمنح والدورات</h3>
                 </div>
-                <p class="card-subtitle" style="margin: 1rem 0;">
-                    استعرض فرص التدريب الميداني، المنح الطلابية، والدورات المتاحة في منصة مدى.
-                </p>
+
+                @if ($latestOpportunities->isNotEmpty())
+                    <div class="opportunities-list">
+                        @foreach ($latestOpportunities as $opp)
+                            @php
+                                $statusRaw = trim((string) ($opp->status ?? 'مفتوحة'));
+                                $isOpen = in_array(mb_strtolower($statusRaw), ['مفتوحة', 'open', 'active', '1'], true);
+                            @endphp
+                            <div class="opportunity-item">
+                                <div class="opp-info">
+                                    <h4>{{ $opp->title }}</h4>
+                                    <span class="card-subtitle">{{ $opp->organization_name ?? $opp->type ?? '' }}</span>
+                                </div>
+                                <span class="badge {{ $isOpen ? 'badge-open' : 'badge-soon' }}">
+                                    {{ $isOpen ? 'مفتوحة' : 'مغلقة' }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="card-subtitle card-subtitle-spaced">
+                        لا توجد فرص متاحة حالياً.
+                    </p>
+                @endif
+
                 <div class="card-footer">
                     <a href="{{ route('student.opportunities') }}" class="card-link">عرض كل الفرص</a>
                 </div>
@@ -249,7 +291,7 @@
                     <h3>آخر النشاطات</h3>
                 </div>
                 <div class="activities-list">
-                    @forelse ($activities as $activity)
+                    @forelse ($displayActivities as $activity)
                         <div class="activity-item">
                             <div class="activity-icon icon-teal"><i class="far fa-check-circle"></i></div>
                             <span class="activity-text">{{ $activity->title }}</span>
@@ -258,7 +300,7 @@
                             </span>
                         </div>
                     @empty
-                        <p class="card-subtitle" style="margin: 1rem 0;">
+                        <p class="card-subtitle card-subtitle-spaced">
                             لا توجد نشاطات أو طلبات تواصل حتى الآن.
                         </p>
                     @endforelse
