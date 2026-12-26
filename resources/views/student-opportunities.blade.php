@@ -44,8 +44,16 @@
         </nav>
 
         <div class="sidebar-footer">
-            <a href="{{ url('/') }}" class="nav-item logout-link">
-                <i class="fas fa-sign-out-alt"></i>
+            <form action="{{ route('logout') }}" method="POST" class="logout-form">
+                @csrf
+                <button type="submit" class="nav-item logout-link">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+            </form>
+
+            <a href="{{ url('/') }}" class="nav-item">
+                <i class="fas fa-home"></i>
                 <span>العودة للرئيسية</span>
             </a>
         </div>
@@ -314,6 +322,12 @@
             closeOppDetails();
         }
     }
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeOppDetails();
+        }
+    });
 </script>
 
 </body>

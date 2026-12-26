@@ -41,8 +41,16 @@
         </nav>
 
         <div class="sidebar-footer">
-            <a href="{{ url('/') }}" class="nav-item logout-link">
-                <i class="fas fa-sign-out-alt"></i>
+            <form action="{{ route('logout') }}" method="POST" class="logout-form">
+                @csrf
+                <button type="submit" class="nav-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; text-align: right; font-family: inherit; font-size: inherit;">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+            </form>
+
+            <a href="{{ url('/') }}" class="nav-item">
+                <i class="fas fa-home"></i>
                 <span>العودة للرئيسية</span>
             </a>
         </div>
@@ -50,8 +58,11 @@
 
     <!-- المحتوى الرئيسي -->
     <main class="main-content">
-        <header class="dashboard-header">
-            <h1>الطلبات</h1>
+        <header class="dashboard-header" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+            <h1>طلبات التواصل الواردة</h1>
+            <span class="badge badge-soon" style="font-size: 0.9rem; padding: 0.35rem 0.9rem;">
+                الإجمالي: {{ $incomingRequests->count() }}
+            </span>
         </header>
 
         @if (session('status'))
@@ -60,22 +71,15 @@
             </div>
         @endif
 
-        <!-- أزرار التبويب (Tabs) -->
-        <div class="requests-tabs">
-            <button type="button" class="req-tab active" onclick="switchRequestTab('incoming', this)">
-                طلبات التواصل الواردة <span class="tab-count">{{ $incomingRequests->count() }}</span>
-            </button>
-            <button type="button" class="req-tab" onclick="switchRequestTab('submitted', this)">
-                طلباتي المقدمة <span class="tab-count">0</span>
-            </button>
-        </div>
-
-        <!-- القسم الأول: طلبات التواصل الواردة من الجهات -->
-        <section id="incoming-requests" class="requests-list">
+        <!-- طلبات التواصل الواردة من الجهات -->
+        <section id="incoming-requests" class="requests-list" style="display: flex; flex-direction: column; gap: 1rem;">
             @forelse ($incomingRequests as $req)
                 @php
                     $entity = $req->entity;
                     $entityName = $entity->entity_name ?? $entity->name ?? 'جهة';
+                    $websiteUrl = !empty($entity?->website)
+                        ? (preg_match('#^https?://#i', $entity->website) ? $entity->website : 'https://' . $entity->website)
+                        : null;
                 @endphp
                 <div class="request-card">
                     <div class="request-header">
@@ -91,7 +95,7 @@
                                     @endif
                                 </h3>
                                 <span class="request-date">
-                                    {{ $req->created_at?->diffForHumans() }} • بخصوص: {{ $req->opportunity_title ?? 'فرصة تواصل' }}
+                                    {{ $req->created_at?->locale('ar')->diffForHumans() }} • بخصوص: {{ $req->opportunity_title ?? 'فرصة تواصل' }}
                                 </span>
                             </div>
                         </div>
@@ -124,12 +128,16 @@
                         </div>
                     @elseif ($req->status === 'approved' && $entity)
                         <div class="contact-revealed-box">
-                            <span><i class="far fa-envelope"></i> {{ $entity->email }}</span>
+                            @if (!empty($entity->email))
+                                <a href="mailto:{{ $entity->email }}"><i class="far fa-envelope"></i> {{ $entity->email }}</a>
+                            @endif
                             @if (!empty($entity->phone))
                                 <span><i class="fas fa-phone-alt"></i> {{ $entity->phone }}</span>
                             @endif
-                            @if (!empty($entity->website))
-                                <span><i class="fas fa-globe"></i> {{ $entity->website }}</span>
+                            @if ($websiteUrl)
+                                <a href="{{ $websiteUrl }}" target="_blank" rel="noopener noreferrer">
+                                    <i class="fas fa-globe"></i> {{ $entity->website }}
+                                </a>
                             @endif
                         </div>
                     @endif
@@ -140,30 +148,8 @@
                 </div>
             @endforelse
         </section>
-
-        <!-- القسم الثاني: طلباتي المقدمة على الفرص (مخفي مبدئياً) -->
-        <section id="submitted-requests" class="requests-list" style="display: none;">
-            <div class="request-card">
-                <p style="color: #64748b; margin: 0;">لا توجد طلبات مقدمة على الفرص حالياً.</p>
-            </div>
-        </section>
     </main>
 </div>
-
-<script>
-    function switchRequestTab(tabName, btn) {
-        document.querySelectorAll('.req-tab').forEach(t => t.classList.remove('active'));
-        btn.classList.add('active');
-
-        if (tabName === 'incoming') {
-            document.getElementById('incoming-requests').style.display = 'flex';
-            document.getElementById('submitted-requests').style.display = 'none';
-        } else {
-            document.getElementById('incoming-requests').style.display = 'none';
-            document.getElementById('submitted-requests').style.display = 'flex';
-        }
-    }
-</script>
 
 </body>
 </html>

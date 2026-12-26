@@ -87,31 +87,91 @@ class AuthController extends Controller
             ]);
         }
 
+        $allowedUniversities = [
+            'جامعة الأقصى',
+            'جامعة الأزهر',
+            'الجامعة الإسلامية',
+            'الكلية الجامعية للعلوم التطبيقية',
+        ];
+
+        $allowedMajors = [
+            'تكنولوجيا المعلومات',
+            'علوم الحاسوب',
+            'هندسة البرمجيات',
+            'الذكاء الاصطناعي وعلم البيانات',
+            'نظم المعلومات',
+        ];
+
+        $allowedLevels = [
+            'المستوى الأول',
+            'المستوى الثاني',
+            'المستوى الثالث',
+            'المستوى الرابع',
+            'خريج',
+        ];
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'university' => ['required', 'string', 'max:255'],
+            'university_other' => ['nullable', 'string', 'max:255'],
             'major' => ['required', 'string', 'max:255'],
-            'level' => ['required', 'string', 'max:255'],
+            'major_other' => ['nullable', 'string', 'max:255'],
+            'level' => ['required', 'string', 'in:' . implode(',', $allowedLevels)],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
             'name.required' => 'يرجى إدخال الاسم الكامل.',
             'email.required' => 'يرجى إدخال البريد الإلكتروني.',
             'email.email' => 'يرجى إدخال بريد إلكتروني صحيح.',
             'email.unique' => 'هذا البريد الإلكتروني مسجل مسبقاً.',
-            'university.required' => 'يرجى إدخال اسم الجامعة.',
-            'major.required' => 'يرجى إدخال التخصص.',
+            'university.required' => 'يرجى اختيار أو إدخال اسم الجامعة.',
+            'major.required' => 'يرجى اختيار أو إدخال التخصص.',
             'level.required' => 'يرجى اختيار المستوى الدراسي.',
+            'level.in' => 'يرجى اختيار مستوى دراسي صحيح من القائمة.',
             'password.required' => 'يرجى إدخال كلمة المرور.',
             'password.min' => 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.',
             'password.confirmed' => 'تأكيد كلمة المرور غير متطابق.',
         ]);
 
+        // معالجة خيار "أخرى" للجامعة والتخصص
+        $university = trim($validated['university']);
+        if ($university === '__other__' || $university === 'أخرى') {
+            $university = trim((string) ($validated['university_other'] ?? ''));
+            if ($university === '') {
+                return back()->withErrors([
+                    'university' => 'يرجى كتابة اسم الجامعة أو الكلية.',
+                ])->withInput();
+            }
+        }
+
+        $major = trim($validated['major']);
+        if ($major === '__other__' || $major === 'أخرى') {
+            $major = trim((string) ($validated['major_other'] ?? ''));
+            if ($major === '') {
+                return back()->withErrors([
+                    'major' => 'يرجى كتابة التخصص.',
+                ])->withInput();
+            }
+        }
+
+        // تنبيه لطيف في حال أُرسلت قيمة غير معتادة من خارج القوائم (دون كسر الحفظ)
+        if (!in_array($university, $allowedUniversities, true) && mb_strlen($university) < 2) {
+            return back()->withErrors([
+                'university' => 'يرجى اختيار جامعة صحيحة من القائمة.',
+            ])->withInput();
+        }
+
+        if (!in_array($major, $allowedMajors, true) && mb_strlen($major) < 2) {
+            return back()->withErrors([
+                'major' => 'يرجى اختيار تخصص صحيح من القائمة.',
+            ])->withInput();
+        }
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'university' => $validated['university'],
-            'major' => $validated['major'],
+            'university' => $university,
+            'major' => $major,
             'level' => $validated['level'],
             'password' => Hash::make($validated['password']),
             'role' => 'student',

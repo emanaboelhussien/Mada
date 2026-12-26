@@ -53,7 +53,7 @@
         <div class="sidebar-footer">
             <form action="{{ route('logout') }}" method="POST" class="logout-form">
                 @csrf
-                <button type="submit" class="nav-item logout-link logout-btn-reset">
+                <button type="submit" class="nav-item logout-link">
                     <i class="fas fa-sign-out-alt"></i>
                     <span>تسجيل الخروج</span>
                 </button>
@@ -177,6 +177,17 @@
                     const timerBox = document.getElementById('timerBox');
                     const examForm = document.getElementById('examForm');
                     let isSubmitting = false;
+
+                    examForm.querySelectorAll('.option-label input[type="radio"]').forEach(function (radio) {
+                        radio.addEventListener('change', function () {
+                            const group = radio.closest('.options-grid');
+                            if (!group) return;
+                            group.querySelectorAll('.option-label').forEach(function (lbl) {
+                                lbl.classList.remove('selected');
+                            });
+                            radio.closest('.option-label').classList.add('selected');
+                        });
+                    });
 
                     examForm.addEventListener('submit', function () {
                         isSubmitting = true;

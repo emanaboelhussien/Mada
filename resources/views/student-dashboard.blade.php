@@ -10,6 +10,36 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- ملف التنسيق الخاص بلوحة التحكم -->
     <link rel="stylesheet" href="{{ asset('css/mada-dashboard.css') }}">
+    <style>
+        .main-content {
+            padding-top: 1.75rem;
+        }
+        .activities-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            padding-bottom: 0.35rem;
+        }
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.65rem;
+        }
+        .activity-icon {
+            flex-shrink: 0;
+            margin-top: 0.15rem;
+        }
+        .activity-text {
+            flex: 1;
+            line-height: 1.55;
+        }
+        .activity-time {
+            flex-shrink: 0;
+            white-space: nowrap;
+            font-size: 0.82rem;
+            color: #64748b;
+        }
+    </style>
 </head>
 <body>
 
@@ -87,7 +117,7 @@
             <!-- زر تسجيل الخروج الفعلي (ينهي الجلسة) -->
             <form action="{{ route('logout') }}" method="POST" class="logout-form">
                 @csrf
-                <button type="submit" class="nav-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; text-align: right; font-family: inherit; font-size: inherit;">
+                <button type="submit" class="nav-item logout-link">
                     <i class="fas fa-sign-out-alt"></i>
                     <span>تسجيل الخروج</span>
                 </button>
@@ -189,7 +219,7 @@
                     <p class="card-subtitle">أكمل ملفك لتزيد فرص ظهورك</p>
                 </div>
                 <div class="next-step-content">
-                    <div class="circular-progress">
+                    <div class="circular-progress" style="background: conic-gradient(#117A76 {{ $completionPercent }}%, #E5E7EB 0);">
                         <span class="progress-value">{{ $completionPercent }}%</span>
                     </div>
 
@@ -223,7 +253,9 @@
                         <div class="activity-item">
                             <div class="activity-icon icon-teal"><i class="far fa-check-circle"></i></div>
                             <span class="activity-text">{{ $activity->title }}</span>
-                            <span class="activity-time">{{ $activity->created_at ? \Carbon\Carbon::parse($activity->created_at)->diffForHumans() : 'الآن' }}</span>
+                            <span class="activity-time">
+                                {{ $activity->created_at ? \Carbon\Carbon::parse($activity->created_at)->locale('ar')->diffForHumans() : 'الآن' }}
+                            </span>
                         </div>
                     @empty
                         <p class="card-subtitle" style="margin: 1rem 0;">

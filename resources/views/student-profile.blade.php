@@ -44,8 +44,16 @@
         </nav>
 
         <div class="sidebar-footer">
-            <a href="{{ url('/') }}" class="nav-item logout-link">
-                <i class="fas fa-sign-out-alt"></i>
+            <form action="{{ route('logout') }}" method="POST" class="logout-form">
+                @csrf
+                <button type="submit" class="nav-item logout-link">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+            </form>
+
+            <a href="{{ url('/') }}" class="nav-item">
+                <i class="fas fa-home"></i>
                 <span>العودة للرئيسية</span>
             </a>
         </div>
@@ -60,7 +68,7 @@
         <!-- بطاقة نموذج الملف الشخصي -->
         <div class="profile-card">
             @if (session('status'))
-                <div class="alert-success" style="background: #e8f5e9; color: #1b5e20; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px;">
+                <div class="alert-success" style="background: #e8f5e9; color: #1b5e20; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; font-weight: 700;">
                     {{ session('status') }}
                 </div>
             @endif
@@ -75,7 +83,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('student.profile.update') }}" method="POST">
+            <form action="{{ route('student.profile.update') }}" method="POST" id="profileForm">
                 @csrf
 
                 <div class="form-group">
@@ -84,18 +92,49 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="university">الجامعة</label>
-                    <input type="text" id="university" name="university" value="{{ old('university', $user->university) }}" class="form-control">
+                    <label for="universitySelect">الجامعة</label>
+                    <select id="universitySelect" class="form-control" onchange="syncProfileSelect('universitySelect', 'universityOther', 'universityValue')">
+                        <option value="">-- اختاري الجامعة أو الكلية --</option>
+                        <option value="جامعة الأقصى">جامعة الأقصى</option>
+                        <option value="جامعة الأزهر">جامعة الأزهر</option>
+                        <option value="الجامعة الإسلامية">الجامعة الإسلامية</option>
+                        <option value="الكلية الجامعية للعلوم التطبيقية">الكلية الجامعية للعلوم التطبيقية</option>
+                        <option value="__other__">أخرى</option>
+                    </select>
+                    <div id="universityOtherWrap" style="display: none; margin-top: 8px;">
+                        <input type="text" id="universityOther" class="form-control" placeholder="اكتبي اسم الجامعة أو الكلية" oninput="syncProfileSelect('universitySelect', 'universityOther', 'universityValue')">
+                    </div>
+                    <input type="hidden" name="university" id="universityValue" value="{{ old('university', $user->university) }}">
                 </div>
 
                 <div class="form-group">
-                    <label for="major">التخصص</label>
-                    <input type="text" id="major" name="major" value="{{ old('major', $user->major) }}" class="form-control">
+                    <label for="majorSelect">التخصص</label>
+                    <select id="majorSelect" class="form-control" onchange="syncProfileSelect('majorSelect', 'majorOther', 'majorValue')">
+                        <option value="">-- اختاري التخصص --</option>
+                        <option value="تكنولوجيا المعلومات">تكنولوجيا المعلومات</option>
+                        <option value="علوم الحاسوب">علوم الحاسوب</option>
+                        <option value="هندسة البرمجيات">هندسة البرمجيات</option>
+                        <option value="الذكاء الاصطناعي وعلم البيانات">الذكاء الاصطناعي وعلم البيانات</option>
+                        <option value="نظم المعلومات">نظم المعلومات</option>
+                        <option value="__other__">أخرى</option>
+                    </select>
+                    <div id="majorOtherWrap" style="display: none; margin-top: 8px;">
+                        <input type="text" id="majorOther" class="form-control" placeholder="اكتبي التخصص" oninput="syncProfileSelect('majorSelect', 'majorOther', 'majorValue')">
+                    </div>
+                    <input type="hidden" name="major" id="majorValue" value="{{ old('major', $user->major) }}">
                 </div>
 
+                @php $currentLevel = old('level', $user->level); @endphp
                 <div class="form-group">
                     <label for="level">المستوى الدراسي</label>
-                    <input type="text" id="level" name="level" value="{{ old('level', $user->level) }}" class="form-control">
+                    <select id="level" name="level" class="form-control">
+                        <option value="">-- اختاري المستوى --</option>
+                        <option value="المستوى الأول" {{ $currentLevel === 'المستوى الأول' ? 'selected' : '' }}>المستوى الأول</option>
+                        <option value="المستوى الثاني" {{ $currentLevel === 'المستوى الثاني' ? 'selected' : '' }}>المستوى الثاني</option>
+                        <option value="المستوى الثالث" {{ $currentLevel === 'المستوى الثالث' ? 'selected' : '' }}>المستوى الثالث</option>
+                        <option value="المستوى الرابع" {{ $currentLevel === 'المستوى الرابع' ? 'selected' : '' }}>المستوى الرابع</option>
+                        <option value="خريج" {{ $currentLevel === 'خريج' ? 'selected' : '' }}>خريج</option>
+                    </select>
                 </div>
 
                 <div class="form-group">
@@ -121,7 +160,20 @@
                 <!-- قسم مهاراتي -->
                 <div class="form-group skills-section">
                     <label>مهاراتي</label>
-                    <p class="helper-text">تظهر هنا مستوياتك بعد أداء الاختبار</p>
+                    @if (!empty($user->exam_completed))
+                        @php
+                            $trackLabel = match ($user->exam_track ?? null) {
+                                'web' => 'تطوير الويب',
+                                'ai' => 'الذكاء الاصطناعي',
+                                default => 'تحديد المستوى',
+                            };
+                        @endphp
+                        <p class="helper-text" style="color: #117A76; font-weight: 700;">
+                            {{ $trackLabel }} — النتيجة: {{ $user->exam_score ?? 0 }} / 20 ({{ $user->exam_level ?? 'غير محدد' }})
+                        </p>
+                    @else
+                        <p class="helper-text">تظهر هنا مستوياتك بعد أداء الاختبار</p>
+                    @endif
                 </div>
 
                 <!-- صندوق إظهار ملفي للجهات -->
@@ -145,6 +197,51 @@
         </div>
     </main>
 </div>
+
+<script>
+    function syncProfileSelect(selectId, otherInputId, hiddenId) {
+        const select = document.getElementById(selectId);
+        const otherInput = document.getElementById(otherInputId);
+        const hidden = document.getElementById(hiddenId);
+        const wrap = document.getElementById(otherInputId + 'Wrap');
+
+        if (!select || !hidden) return;
+
+        if (select.value === '__other__') {
+            if (wrap) wrap.style.display = 'block';
+            if (otherInput) otherInput.required = true;
+            hidden.value = otherInput ? otherInput.value.trim() : '';
+        } else {
+            if (wrap) wrap.style.display = 'none';
+            if (otherInput) {
+                otherInput.required = false;
+                otherInput.value = '';
+            }
+            hidden.value = select.value;
+        }
+    }
+
+    function initProfileDropdown(selectId, otherInputId, hiddenId) {
+        const select = document.getElementById(selectId);
+        const otherInput = document.getElementById(otherInputId);
+        const hidden = document.getElementById(hiddenId);
+        if (!select || !hidden || !hidden.value) return;
+
+        const options = Array.from(select.options).map(o => o.value);
+        if (options.includes(hidden.value)) {
+            select.value = hidden.value;
+        } else {
+            select.value = '__other__';
+            if (otherInput) otherInput.value = hidden.value;
+        }
+        syncProfileSelect(selectId, otherInputId, hiddenId);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initProfileDropdown('universitySelect', 'universityOther', 'universityValue');
+        initProfileDropdown('majorSelect', 'majorOther', 'majorValue');
+    });
+</script>
 
 </body>
 </html>
