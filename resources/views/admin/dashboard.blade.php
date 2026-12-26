@@ -21,6 +21,68 @@
             color: var(--primary-teal);
         }
 
+        .admin-sidebar {
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .sidebar-link-btn,
+        .sidebar-logout-btn {
+            width: 100%;
+            padding: 0.65rem 0.9rem;
+            border-radius: 8px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            transition: background 0.2s, color 0.2s;
+        }
+        .sidebar-link-btn {
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .sidebar-link-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+        .sidebar-logout-btn {
+            background: rgba(197, 48, 48, 0.18);
+            color: #FEB2B2;
+            border: 1px solid rgba(254, 178, 178, 0.35);
+        }
+        .sidebar-logout-btn:hover {
+            background: #C53030;
+            color: #FFFFFF;
+        }
+
+        .admin-alert-success {
+            background: #E6FFFA;
+            color: #234E52;
+            border: 1px solid #81E6D9;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.25rem;
+            font-weight: 700;
+        }
+        .admin-alert-error {
+            background: #FFF5F5;
+            color: #9B2C2C;
+            border: 1px solid #FEB2B2;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.25rem;
+            font-weight: 600;
+        }
+
         .modal-desc-delete {
             font-size: 0.88rem;
             color: var(--primary-teal);
@@ -68,10 +130,32 @@
                     <span>أسئلة الاختبار</span>
                 </button>
             </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url('/') }}" class="sidebar-link-btn">الصفحة الرئيسية</a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="sidebar-logout-btn">تسجيل الخروج</button>
+                </form>
+            </div>
         </aside>
 
         <!-- المحتوى الرئيسي -->
         <main class="admin-main">
+
+            @if (session('status'))
+                <div class="admin-alert-success">{{ session('status') }}</div>
+            @endif
+
+            @if ($errors->any())
+                <div class="admin-alert-error">
+                    <ul style="margin: 0; padding-right: 1.25rem;">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             <!-- 1. الرئيسية -->
             <section id="home-section" class="admin-section active-section">
@@ -151,11 +235,6 @@
 
         function closeModal(modalId) {
             document.getElementById(modalId).style.display = 'none';
-        }
-
-        function confirmDelete() {
-            // سيتم ربط عملية الحذف الفعلي بقاعدة البيانات لاحقاً
-            closeModal('deleteModal');
         }
 
         function outsideClick(event, modalId) {

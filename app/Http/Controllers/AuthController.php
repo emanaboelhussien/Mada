@@ -12,6 +12,13 @@ class AuthController extends Controller
     // دالة تفحص الإيميل وكلمة المرور
     public function login(Request $request)
     {
+        // توحيد صيغة البريد الإلكتروني (إزالة المسافات والأحرف الكبيرة)
+        if ($request->has('email')) {
+            $request->merge([
+                'email' => strtolower(trim((string) $request->input('email'))),
+            ]);
+        }
+
         // 1. التأكد أن المستخدم كتب إيميل وكلمة مرور
         $credentials = $request->validate([
             'email' => ['required', 'email'],
@@ -23,7 +30,7 @@ class AuthController extends Controller
         ]);
 
         // 2. محاولة تسجيل الدخول والتحقق من قاعدة البيانات
-        if (Auth::attempt($credentials)) {
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
             // توجيه المستخدم حسب دوره (طالب، جهة، أو أدمن)
@@ -31,7 +38,7 @@ class AuthController extends Controller
             $role = $user->role ?? 'student';
 
             if ($role === 'admin') {
-                return redirect('/admin/dashboard');
+                return redirect()->route('admin.dashboard');
             }
 
             if ($role === 'entity') {
@@ -74,6 +81,12 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        if ($request->has('email')) {
+            $request->merge([
+                'email' => strtolower(trim((string) $request->input('email'))),
+            ]);
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -81,6 +94,17 @@ class AuthController extends Controller
             'major' => ['required', 'string', 'max:255'],
             'level' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'name.required' => 'يرجى إدخال الاسم الكامل.',
+            'email.required' => 'يرجى إدخال البريد الإلكتروني.',
+            'email.email' => 'يرجى إدخال بريد إلكتروني صحيح.',
+            'email.unique' => 'هذا البريد الإلكتروني مسجل مسبقاً.',
+            'university.required' => 'يرجى إدخال اسم الجامعة.',
+            'major.required' => 'يرجى إدخال التخصص.',
+            'level.required' => 'يرجى اختيار المستوى الدراسي.',
+            'password.required' => 'يرجى إدخال كلمة المرور.',
+            'password.min' => 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.',
+            'password.confirmed' => 'تأكيد كلمة المرور غير متطابق.',
         ]);
 
         $user = User::create([
