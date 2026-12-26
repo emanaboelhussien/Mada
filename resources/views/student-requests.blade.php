@@ -41,6 +41,7 @@
         </nav>
 
         <div class="sidebar-footer">
+<<<<<<< HEAD
             <form action="{{ route('logout') }}" method="POST" class="logout-form">
                 @csrf
                 <button type="submit" class="nav-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; text-align: right; font-family: inherit; font-size: inherit;">
@@ -49,10 +50,19 @@
                 </button>
             </form>
 
+=======
+>>>>>>> 5400a3e (Finalize student-entity contact request flow and privacy controls)
             <a href="{{ url('/') }}" class="nav-item">
                 <i class="fas fa-home"></i>
                 <span>العودة للرئيسية</span>
             </a>
+            <form action="{{ route('logout') }}" method="POST" style="margin-top: 6px;">
+                @csrf
+                <button type="submit" class="nav-item logout-link" style="width: 100%; background: none; border: none; cursor: pointer; text-align: right;">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+            </form>
         </div>
     </aside>
 
@@ -95,7 +105,14 @@
                                     @endif
                                 </h3>
                                 <span class="request-date">
+<<<<<<< HEAD
                                     {{ $req->created_at?->locale('ar')->diffForHumans() }} • بخصوص: {{ $req->opportunity_title ?? 'فرصة تواصل' }}
+=======
+                                    {{ $req->created_at?->diffForHumans() }} • بخصوص: {{ $req->opportunity_title ?? 'فرصة تواصل' }}
+                                    @if (!empty($entity?->entity_type))
+                                        • {{ $entity->entity_type }}
+                                    @endif
+>>>>>>> 5400a3e (Finalize student-entity contact request flow and privacy controls)
                                 </span>
                             </div>
                         </div>
@@ -129,17 +146,34 @@
                     @elseif ($req->status === 'approved' && $entity)
                         <div class="contact-revealed-box">
                             @if (!empty($entity->email))
+<<<<<<< HEAD
                                 <a href="mailto:{{ $entity->email }}"><i class="far fa-envelope"></i> {{ $entity->email }}</a>
+=======
+                                <span><i class="far fa-envelope"></i> {{ $entity->email }}</span>
+>>>>>>> 5400a3e (Finalize student-entity contact request flow and privacy controls)
                             @endif
                             @if (!empty($entity->phone))
                                 <span><i class="fas fa-phone-alt"></i> {{ $entity->phone }}</span>
                             @endif
+<<<<<<< HEAD
                             @if ($websiteUrl)
                                 <a href="{{ $websiteUrl }}" target="_blank" rel="noopener noreferrer">
                                     <i class="fas fa-globe"></i> {{ $entity->website }}
+=======
+                            @if (!empty($entity->location))
+                                <span><i class="fas fa-map-marker-alt"></i> {{ $entity->location }}</span>
+                            @endif
+                            @if (!empty($entity->website))
+                                <a href="{{ $entity->website }}" target="_blank" rel="noopener">
+                                    <i class="fas fa-globe"></i> الموقع الرسمي
+>>>>>>> 5400a3e (Finalize student-entity contact request flow and privacy controls)
                                 </a>
                             @endif
                         </div>
+                    @elseif ($req->status === 'rejected')
+                        <p style="color: #64748b; font-size: 0.88rem; margin-top: 8px;">
+                            تم رفض الطلب وبقيت بيانات تواصلك مخفية عن هذه الجهة.
+                        </p>
                     @endif
                 </div>
             @empty

@@ -10,14 +10,28 @@ class ProfileController extends Controller
 {
     public function edit()
     {
+        $user = Auth::user();
+        abort_unless($user && $user->role === 'student', 403);
+
         return view('student-profile', [
-            'user' => Auth::user(),
+            'user' => $user,
         ]);
     }
 
     public function update(Request $request)
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
+        abort_unless($user && $user->role === 'student', 403);
+
+        // تطبيع رابط معرض الأعمال إذا أُدخل بدون https://
+        if ($request->filled('portfolio')) {
+            $portfolio = trim((string) $request->input('portfolio'));
+            if (!preg_match('#^https?://#i', $portfolio)) {
+                $portfolio = 'https://' . $portfolio;
+            }
+            $request->merge(['portfolio' => $portfolio]);
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -35,13 +49,13 @@ class ProfileController extends Controller
             'phone' => ['nullable', 'string', 'max:50'],
         ]);
 
-        // الـ checkbox يرسل قيمة فقط إذا كان مفعّلاً، وإلا لا يُرسل في الطلب
-        $validated['is_visible'] = $request->has('is_visible');
+        // الـ checkbox يُرسل فقط عند التفعيل، لذلك نحدّده صراحةً كقيمة منطقية
+        $validated['is_visible'] = $request->boolean('is_visible');
 
         $user->update($validated);
 
         return redirect()
             ->route('student.profile')
-            ->with('status', 'تم حفظ التغييرات بنجاح.');
+            ->with('status', 'تم حفظ التغييرات وتحديث حالة ظهور ملفك للجهات.');
     }
 }

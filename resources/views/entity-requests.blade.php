@@ -43,6 +43,13 @@
                 <i class="fas fa-home"></i>
                 <span>العودة للرئيسية</span>
             </a>
+            <form action="{{ route('logout') }}" method="POST" style="margin-top: 6px;">
+                @csrf
+                <button type="submit" class="nav-item" style="width: 100%; background: none; border: none; cursor: pointer; text-align: right;">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+            </form>
         </div>
     </aside>
 
@@ -80,8 +87,9 @@
                         'rejected' => 'status-rejected',
                         default => 'status-pending',
                     };
-                    $studentName = $req->student->name ?? 'طالب';
-                    $studentMajor = $req->student->major ?? 'تخصص غير محدد';
+                    $student = $req->student;
+                    $studentName = $student->name ?? 'طالب';
+                    $studentMajor = $student->major ?? 'تخصص غير محدد';
                 @endphp
                 <article
                     class="request-card"
@@ -98,15 +106,30 @@
                             {{ $req->created_at?->diffForHumans() }}
                         </p>
                         <p class="request-note">{{ $req->message ?? 'لا توجد رسالة إضافية.' }}</p>
-                    </div>
-                    <div class="request-actions">
-                        <button
-                            type="button"
-                            class="btn-outline"
-                            onclick="openRequestModal(@js($studentName), @js($statusLabel), @js($req->message ?? ''))"
-                        >
-                            عرض التفاصيل
-                        </button>
+
+                        @if ($req->status === 'approved' && $student)
+                            <div style="margin-top: 10px; padding: 10px 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 0.9rem; color: #166534; display: flex; flex-wrap: wrap; gap: 14px;">
+                                @if (!empty($student->email))
+                                    <a href="mailto:{{ $student->email }}" style="color: #166534; text-decoration: none;">
+                                        <i class="far fa-envelope"></i> {{ $student->email }}
+                                    </a>
+                                @endif
+                                @if (!empty($student->phone))
+                                    <a href="tel:{{ $student->phone }}" style="color: #166534; text-decoration: none;">
+                                        <i class="fas fa-phone"></i> {{ $student->phone }}
+                                    </a>
+                                @endif
+                                @if (!empty($student->portfolio))
+                                    <a href="{{ $student->portfolio }}" target="_blank" rel="noopener" style="color: #15803d; font-weight: 600; text-decoration: underline;">
+                                        <i class="fas fa-external-link-alt"></i> معرض الأعمال
+                                    </a>
+                                @endif
+                            </div>
+                        @else
+                            <p style="margin-top: 8px; font-size: 0.85rem; color: #64748b;">
+                                <i class="fas fa-lock"></i> بيانات التواصل مخفية لحين موافقة الطالب على الطلب.
+                            </p>
+                        @endif
                     </div>
                 </article>
             @empty
@@ -114,17 +137,6 @@
             @endforelse
         </section>
     </main>
-</div>
-
-<!-- نافذة تفاصيل الطلب -->
-<div class="modal-overlay" id="requestModal">
-    <div class="modal-box">
-        <h2 class="modal-title" id="requestModalTitle">تفاصيل طلب التواصل</h2>
-        <p class="modal-desc" id="requestModalDesc"></p>
-        <div class="modal-actions">
-            <button type="button" class="btn-modal-cancel" onclick="closeRequestModal()">إغلاق</button>
-        </div>
-    </div>
 </div>
 
 <script>
@@ -153,30 +165,6 @@
 
     if (searchInput) {
         searchInput.addEventListener('input', filterRequests);
-    }
-
-    const requestModal = document.getElementById('requestModal');
-    const requestModalTitle = document.getElementById('requestModalTitle');
-    const requestModalDesc = document.getElementById('requestModalDesc');
-
-    function openRequestModal(name, status, note) {
-        requestModalTitle.textContent = 'طلب تواصل: ' + name;
-        requestModalDesc.textContent = 'الحالة الحالية: ' + status + (note ? ' — ' + note : '');
-        requestModal.style.display = 'flex';
-    }
-
-    function closeRequestModal() {
-        requestModal.style.display = 'none';
-    }
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeRequestModal();
-    });
-
-    if (requestModal) {
-        requestModal.addEventListener('click', (e) => {
-            if (e.target === requestModal) closeRequestModal();
-        });
     }
 </script>
 </body>

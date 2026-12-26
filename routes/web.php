@@ -29,6 +29,14 @@ if (!function_exists('mada_normalize_external_url')) {
     }
 }
 
+if (!function_exists('mada_ensure_approved_entity')) {
+    function mada_ensure_approved_entity(): void
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->role === 'entity' && (bool) ($user->is_approved ?? false), 403);
+    }
+}
+
 Route::get('/', function () {
     return view('welcome');
 });
@@ -57,6 +65,7 @@ Route::middleware('auth')->group(function () {
     // صفحة لوحة تحكم الطالب (بيانات ديناميكية حسب حساب الطالب)
     Route::get('/student/dashboard', function () {
         $user = Auth::user();
+        abort_unless($user && $user->role === 'student', 403);
 
         $examCompleted = (bool) ($user->exam_completed ?? false);
         $examTrack = $user->exam_track;
@@ -134,7 +143,7 @@ Route::middleware('auth')->group(function () {
 
     // قبول أو رفض طلب تواصل من جهة
     Route::post('/student/requests/{contactRequest}/respond', function (Request $request, ContactRequest $contactRequest) {
-        abort_unless($contactRequest->student_id === Auth::id(), 403);
+        abort_unless((int) $contactRequest->student_id === (int) Auth::id(), 403);
 
         $validated = $request->validate([
             'status' => ['required', 'in:approved,rejected'],
@@ -143,7 +152,12 @@ Route::middleware('auth')->group(function () {
         $contactRequest->update(['status' => $validated['status']]);
 
         return redirect()->route('student.requests')
-            ->with('status', $validated['status'] === 'approved' ? 'تم قبول طلب التواصل.' : 'تم رفض طلب التواصل.');
+            ->with(
+                'status',
+                $validated['status'] === 'approved'
+                    ? 'تم قبول طلب التواصل، وأصبحت بيانات تواصلك متاحة للجهة.'
+                    : 'تم رفض طلب التواصل وبقيت بيانات تواصلك مخفية.'
+            );
     })->name('student.requests.respond');
 
     // صفحة الاختبار (تحديد المستوى من 20 سؤالاً: تطوير ويب / ذكاء اصطناعي)
@@ -332,35 +346,35 @@ Route::get('/system-messages', function () {
     return view('system-messages');
 })->name('system.messages');
 
-// مسارات الجهة المحمية (تتطلب تسجيل دخول + دور entity)
+// مسارات الجهة المحمية (تتطلب تسجيل دخول + دور entity + اعتماد الإدارة)
 Route::middleware('auth')->group(function () {
     Route::get('/entity/dashboard', function () {
-        abort_unless(Auth::user()?->role === 'entity', 403);
+        mada_ensure_approved_entity();
         return app(EntityController::class)->dashboard();
     })->name('entity.dashboard');
 
     Route::get('/entity/students', function () {
-        abort_unless(Auth::user()?->role === 'entity', 403);
+        mada_ensure_approved_entity();
         return app(EntityController::class)->students();
     })->name('entity.students');
 
     Route::get('/entity/requests', function (Request $request) {
-        abort_unless(Auth::user()?->role === 'entity', 403);
+        mada_ensure_approved_entity();
         return app(EntityController::class)->requests($request);
     })->name('entity.requests');
 
     Route::post('/entity/requests', function (Request $request) {
-        abort_unless(Auth::user()?->role === 'entity', 403);
+        mada_ensure_approved_entity();
         return app(EntityController::class)->storeRequest($request);
     })->name('entity.requests.store');
 
     Route::get('/entity/profile', function () {
-        abort_unless(Auth::user()?->role === 'entity', 403);
+        mada_ensure_approved_entity();
         return app(EntityController::class)->profile();
     })->name('entity.profile');
 
     Route::post('/entity/profile', function (Request $request) {
-        abort_unless(Auth::user()?->role === 'entity', 403);
+        mada_ensure_approved_entity();
         return app(EntityController::class)->updateProfile($request);
     })->name('entity.profile.update');
 });
