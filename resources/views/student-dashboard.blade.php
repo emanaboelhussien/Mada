@@ -26,6 +26,7 @@
 
     $isVisible = (bool) ($isVisible ?? ($user->is_visible ?? false));
     $requestsCount = $requestsCount ?? 0;
+    $pendingRequestsCount = $pendingRequestsCount ?? 0;
 
     $hasBio = $hasBio ?? !empty($user->bio);
     $hasPortfolio = $hasPortfolio ?? !empty($user->portfolio);
@@ -68,9 +69,17 @@
                 <span>التدريب والمنح</span>
             </a>
             <a href="{{ route('student.requests') }}"
-               class="nav-item {{ request()->routeIs('student.requests*') ? 'active' : '' }}">
-                <i class="far fa-envelope"></i>
-                <span>الطلبات</span>
+               class="nav-item {{ request()->routeIs('student.requests*') ? 'active' : '' }}"
+               style="display: flex; align-items: center; justify-content: space-between;">
+                <span>
+                    <i class="far fa-envelope"></i>
+                    <span>الطلبات</span>
+                </span>
+                @if ($pendingRequestsCount > 0)
+                    <span style="background: #C53030; color: #FFFFFF; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px;">
+                        {{ $pendingRequestsCount }}
+                    </span>
+                @endif
             </a>
         </nav>
 
@@ -117,8 +126,13 @@
             </div>
 
             <div class="stat-card">
-                <span class="stat-title">طلبات تواصل</span>
+                <span class="stat-title">طلبات تواصل مقبولة</span>
                 <strong class="stat-value">{{ $requestsCount }}</strong>
+                @if ($pendingRequestsCount > 0)
+                    <a href="{{ route('student.requests') }}" style="display: block; margin-top: 0.35rem; font-size: 0.8rem; color: #B7791F; font-weight: 700; text-decoration: none;">
+                        لديك {{ $pendingRequestsCount }} طلب بانتظار الرد
+                    </a>
+                @endif
             </div>
         </section>
 

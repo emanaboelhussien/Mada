@@ -70,9 +70,15 @@ Route::middleware('auth')->group(function () {
 
         $isVisible = (bool) ($user->is_visible ?? false);
 
-        $requestsCount = method_exists($user, 'contactRequests')
-            ? $user->contactRequests()->count()
-            : ($user->contact_requests_count ?? 0);
+        // طلبات التواصل المقبولة فقط (0 بالبداية، ويصير 1 عند قبول طلب)
+        $requestsCount = ContactRequest::where('student_id', $user->id)
+            ->where('status', 'approved')
+            ->count();
+
+        // عدد الطلبات المعلّقة (لو حابة تعرضي تنبيه بجانب رابط الطلبات)
+        $pendingRequestsCount = ContactRequest::where('student_id', $user->id)
+            ->where('status', 'pending')
+            ->count();
 
         $hasBio = !empty($user->bio);
         $hasPortfolio = !empty($user->portfolio);
@@ -97,6 +103,7 @@ Route::middleware('auth')->group(function () {
             'examTrackName',
             'isVisible',
             'requestsCount',
+            'pendingRequestsCount',
             'hasBio',
             'hasPortfolio',
             'completionPercent',
