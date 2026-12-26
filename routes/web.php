@@ -13,6 +13,22 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
+if (!function_exists('mada_normalize_external_url')) {
+    function mada_normalize_external_url(?string $url): ?string
+    {
+        $url = trim((string) $url);
+        if ($url === '') {
+            return null;
+        }
+
+        if (!preg_match('#^https?://#i', $url)) {
+            $url = 'https://' . $url;
+        }
+
+        return filter_var($url, FILTER_VALIDATE_URL) ? $url : null;
+    }
+}
+
 Route::get('/', function () {
     return view('welcome');
 });
@@ -92,11 +108,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/student/profile', [ProfileController::class, 'edit'])->name('student.profile');
     Route::post('/student/profile', [ProfileController::class, 'update'])->name('student.profile.update');
 
-    // صفحة التدريب والمنح
+    // صفحة التدريب والمنح (جلب المفتوحة والمغلقة لعمل الفلاتر)
     Route::get('/student/opportunities', function () {
-        $opportunities = Opportunity::where('status', 'مفتوحة')
-            ->latest()
-            ->get();
+        $opportunities = Opportunity::latest()->get();
 
         return view('student-opportunities', compact('opportunities'));
     })->name('student.opportunities');
@@ -132,9 +146,8 @@ Route::middleware('auth')->group(function () {
 
 // مسارات الأدمن المحمية (تتطلب تسجيل دخول + دور admin)
 Route::middleware('auth')->group(function () {
-    // لوحة تحكم الادمن
     Route::get('/admin/dashboard', function () {
-        abort_unless(Auth::user()->role === 'admin', 403);
+        abort_unless(Auth::user()?->role === 'admin', 403);
 
         $pendingEntitiesCount = User::where('role', 'entity')
             ->where('is_approved', false)
@@ -162,9 +175,8 @@ Route::middleware('auth')->group(function () {
         ));
     })->name('admin.dashboard');
 
-    // اعتماد / الموافقة على حساب جهة
     Route::post('/admin/entities/{user}/approve', function (User $user) {
-        abort_unless(Auth::user()->role === 'admin', 403);
+        abort_unless(Auth::user()?->role === 'admin', 403);
 
         if ($user->role === 'entity') {
             $user->update(['is_approved' => true]);
@@ -175,9 +187,8 @@ Route::middleware('auth')->group(function () {
             ->with('status', 'تمت الموافقة على الجهة وتفعيل حسابها بنجاح.');
     })->name('admin.entities.approve');
 
-    // رفض طلب الجهة وحذفه
     Route::delete('/admin/entities/{user}/reject', function (User $user) {
-        abort_unless(Auth::user()->role === 'admin', 403);
+        abort_unless(Auth::user()?->role === 'admin', 403);
 
         if ($user->role === 'entity' && !$user->is_approved) {
             $user->delete();
@@ -188,9 +199,14 @@ Route::middleware('auth')->group(function () {
             ->with('status', 'تم رفض طلب الجهة وحذفه بنجاح.');
     })->name('admin.entities.reject');
 
-    // إضافة فرصة جديدة
     Route::post('/admin/opportunities', function (Request $request) {
-        abort_unless(Auth::user()->role === 'admin', 403);
+        abort_unless(Auth::user()?->role === 'admin', 403);
+
+        if ($request->filled('apply_url')) {
+            $request->merge([
+                'apply_url' => mada_normalize_external_url($request->input('apply_url')),
+            ]);
+        }
 
         $validated = $request->validate([
             'type' => ['required', 'string', 'max:255'],
@@ -199,6 +215,9 @@ Route::middleware('auth')->group(function () {
             'field' => ['nullable', 'string', 'max:255'],
             'deadline' => ['nullable', 'date'],
             'status' => ['nullable', 'string', 'max:100'],
+            'description' => ['nullable', 'string'],
+            'requirements' => ['nullable', 'string'],
+            'apply_url' => ['nullable', 'url', 'max:500'],
         ]);
 
         Opportunity::create([
@@ -209,6 +228,9 @@ Route::middleware('auth')->group(function () {
             'deadline' => $validated['deadline'] ?? null,
             'last_verified_at' => now(),
             'status' => $validated['status'] ?? 'مفتوحة',
+            'description' => $validated['description'] ?? null,
+            'requirements' => $validated['requirements'] ?? null,
+            'apply_url' => $validated['apply_url'] ?? null,
         ]);
 
         return redirect()
@@ -216,9 +238,47 @@ Route::middleware('auth')->group(function () {
             ->with('status', 'تمت إضافة الفرصة بنجاح.');
     })->name('admin.opportunities.store');
 
-    // حذف فرصة
+    Route::patch('/admin/opportunities/{opportunity}', function (Request $request, Opportunity $opportunity) {
+        abort_unless(Auth::user()?->role === 'admin', 403);
+
+        if ($request->has('apply_url')) {
+            $request->merge([
+                'apply_url' => mada_normalize_external_url($request->input('apply_url')),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'type' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255'],
+            'organization_name' => ['required', 'string', 'max:255'],
+            'field' => ['nullable', 'string', 'max:255'],
+            'deadline' => ['nullable', 'date'],
+            'status' => ['nullable', 'string', 'max:100'],
+            'description' => ['nullable', 'string'],
+            'requirements' => ['nullable', 'string'],
+            'apply_url' => ['nullable', 'url', 'max:500'],
+        ]);
+
+        $opportunity->update([
+            'type' => $validated['type'],
+            'title' => $validated['title'],
+            'organization_name' => $validated['organization_name'],
+            'field' => $validated['field'] ?? null,
+            'deadline' => $validated['deadline'] ?? null,
+            'last_verified_at' => now(),
+            'status' => $validated['status'] ?? $opportunity->status,
+            'description' => $validated['description'] ?? null,
+            'requirements' => $validated['requirements'] ?? null,
+            'apply_url' => $validated['apply_url'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with('status', 'تم تحديث الفرصة بنجاح.');
+    })->name('admin.opportunities.update');
+
     Route::delete('/admin/opportunities/{opportunity}', function (Opportunity $opportunity) {
-        abort_unless(Auth::user()->role === 'admin', 403);
+        abort_unless(Auth::user()?->role === 'admin', 403);
 
         $opportunity->delete();
 
@@ -227,9 +287,8 @@ Route::middleware('auth')->group(function () {
             ->with('status', 'تم حذف الفرصة بنجاح.');
     })->name('admin.opportunities.destroy');
 
-    // إضافة سؤال اختبار جديد
     Route::post('/admin/questions', function (Request $request) {
-        abort_unless(Auth::user()->role === 'admin', 403);
+        abort_unless(Auth::user()?->role === 'admin', 403);
 
         $validated = $request->validate([
             'field' => ['required', 'string', 'max:255'],
@@ -250,9 +309,8 @@ Route::middleware('auth')->group(function () {
             ->with('status', 'تمت إضافة السؤال بنجاح.');
     })->name('admin.questions.store');
 
-    // حذف سؤال اختبار
     Route::delete('/admin/questions/{question}', function (Question $question) {
-        abort_unless(Auth::user()->role === 'admin', 403);
+        abort_unless(Auth::user()?->role === 'admin', 403);
 
         $question->delete();
 
@@ -270,32 +328,32 @@ Route::get('/system-messages', function () {
 // مسارات الجهة المحمية (تتطلب تسجيل دخول + دور entity)
 Route::middleware('auth')->group(function () {
     Route::get('/entity/dashboard', function () {
-        abort_unless(Auth::user()->role === 'entity', 403);
+        abort_unless(Auth::user()?->role === 'entity', 403);
         return app(EntityController::class)->dashboard();
     })->name('entity.dashboard');
 
     Route::get('/entity/students', function () {
-        abort_unless(Auth::user()->role === 'entity', 403);
+        abort_unless(Auth::user()?->role === 'entity', 403);
         return app(EntityController::class)->students();
     })->name('entity.students');
 
     Route::get('/entity/requests', function (Request $request) {
-        abort_unless(Auth::user()->role === 'entity', 403);
+        abort_unless(Auth::user()?->role === 'entity', 403);
         return app(EntityController::class)->requests($request);
     })->name('entity.requests');
 
     Route::post('/entity/requests', function (Request $request) {
-        abort_unless(Auth::user()->role === 'entity', 403);
+        abort_unless(Auth::user()?->role === 'entity', 403);
         return app(EntityController::class)->storeRequest($request);
     })->name('entity.requests.store');
 
     Route::get('/entity/profile', function () {
-        abort_unless(Auth::user()->role === 'entity', 403);
+        abort_unless(Auth::user()?->role === 'entity', 403);
         return app(EntityController::class)->profile();
     })->name('entity.profile');
 
     Route::post('/entity/profile', function (Request $request) {
-        abort_unless(Auth::user()->role === 'entity', 403);
+        abort_unless(Auth::user()?->role === 'entity', 403);
         return app(EntityController::class)->updateProfile($request);
     })->name('entity.profile.update');
 });

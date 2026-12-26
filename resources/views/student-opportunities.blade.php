@@ -180,8 +180,8 @@
         </div>
 
         <div class="opp-modal-actions">
-            <a href="#" target="_blank" rel="noopener" class="btn-modal-apply opp-modal-hidden" id="modalOppApplyBtn">
-                <span>رابط التقديم</span>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-modal-apply opp-modal-hidden" id="modalOppApplyBtn">
+                <span>التقديم عبر الموقع الرسمي</span>
                 <i class="fas fa-external-link-alt"></i>
             </a>
             <button type="button" class="btn-modal-close-secondary" onclick="closeOppDetails()">إغلاق</button>
@@ -198,6 +198,17 @@
             return JSON.parse(val);
         } catch (e) {
             return val;
+        }
+    }
+
+    function isSafeExternalUrl(url) {
+        const trimmed = (url || '').trim();
+        if (!trimmed) return false;
+        try {
+            const parsed = new URL(trimmed, window.location.origin);
+            return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+        } catch (e) {
+            return false;
         }
     }
 
@@ -281,11 +292,12 @@
 
         const applyBtn = document.getElementById('modalOppApplyBtn');
         const applyLink = (link || '').trim();
-        if (applyLink && isOpen) {
+        if (isOpen && isSafeExternalUrl(applyLink)) {
             applyBtn.href = applyLink;
             applyBtn.classList.remove('opp-modal-hidden');
             applyBtn.style.display = 'inline-flex';
         } else {
+            applyBtn.removeAttribute('href');
             applyBtn.classList.add('opp-modal-hidden');
             applyBtn.style.display = 'none';
         }

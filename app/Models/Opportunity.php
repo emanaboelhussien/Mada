@@ -6,15 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class Opportunity extends Model
 {
-    protected $fillable = [
-        'title',
-        'type',
-        'organization_name',
-        'field',
-        'deadline',
-        'last_verified_at',
-        'status',
-    ];
+   protected $fillable = [
+    'type',
+    'title',
+    'organization_name',
+    'field',
+    'deadline',
+    'last_verified_at',
+    'status',
+    'description',
+    'requirements',
+    'apply_url',
+];
 
     protected $casts = [
         'deadline' => 'date',
