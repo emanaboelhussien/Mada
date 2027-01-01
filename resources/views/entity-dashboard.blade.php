@@ -77,14 +77,7 @@
                 <div class="stat-note">ملفات مفعّلة للظهور للجهات</div>
             </div>
 
-            <div class="stat-card">
-                <div class="stat-top">
-                    <span class="stat-title">الفرص والدورات</span>
-                    <span class="stat-icon"><i class="fas fa-graduation-cap"></i></span>
-                </div>
-                <div class="stat-value">0</div>
-                <div class="stat-note">تدريب، منح، أو دورات</div>
-            </div>
+          
 
             <div class="stat-card">
                 <div class="stat-top">
