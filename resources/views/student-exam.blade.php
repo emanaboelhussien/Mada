@@ -145,7 +145,7 @@
                 @foreach ($questions as $question)
                     <div class="question-card">
                         <div class="question-title">
-                            {{ $question['id'] }}. {{ $question['q'] }}
+                            {{ $loop->iteration }}. {{ $question['q'] }}
                         </div>
                         <div class="options-grid">
                             @foreach ($question['options'] as $key => $optionText)

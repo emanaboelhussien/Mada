@@ -186,10 +186,8 @@
             <div class="form-group" style="margin-bottom: 12px; text-align: right;">
                 <label class="form-label" for="opportunityTypeSelect">نوع الفرصة</label>
                 <select id="opportunityTypeSelect" name="opportunity_type" class="form-control">
-                    <option value="تدريب ميداني">تدريب ميداني</option>
-                    <option value="منحة">منحة</option>
-                    <option value="مشروع بحثي">مشروع بحثي</option>
-                    <option value="عمل حر">عمل حر</option>
+                   <option value="وظيفة">وظيفة</option>
+<option value="عمل حر">عمل حر</option>
                 </select>
             </div>
 

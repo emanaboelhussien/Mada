@@ -126,6 +126,8 @@ Route::middleware('auth')->group(function () {
 
     // صفحة التدريب والمنح (جلب المفتوحة والمغلقة لعمل الفلاتر)
     Route::get('/student/opportunities', function () {
+        abort_unless(Auth::user()?->role === 'student', 403);
+
         $opportunities = Opportunity::latest()->get();
 
         return view('student-opportunities', compact('opportunities'));
@@ -133,6 +135,8 @@ Route::middleware('auth')->group(function () {
 
     // صفحة الطلبات (عرض الطلبات الواردة من الجهات)
     Route::get('/student/requests', function () {
+        abort_unless(Auth::user()?->role === 'student', 403);
+
         $incomingRequests = ContactRequest::with('entity')
             ->where('student_id', Auth::id())
             ->latest()
@@ -316,6 +320,11 @@ Route::middleware('auth')->group(function () {
             'skill' => ['required', 'string', 'max:255'],
             'question_text' => ['required', 'string'],
             'difficulty' => ['nullable', 'string', 'max:100'],
+            'option_a' => ['required', 'string', 'max:255'],
+            'option_b' => ['required', 'string', 'max:255'],
+            'option_c' => ['required', 'string', 'max:255'],
+            'option_d' => ['required', 'string', 'max:255'],
+            'correct_answer' => ['required', 'in:a,b,c,d'],
         ]);
 
         Question::create([
@@ -323,6 +332,11 @@ Route::middleware('auth')->group(function () {
             'skill' => $validated['skill'],
             'question_text' => $validated['question_text'],
             'difficulty' => $validated['difficulty'] ?? 'متوسط',
+            'option_a' => $validated['option_a'],
+            'option_b' => $validated['option_b'],
+            'option_c' => $validated['option_c'],
+            'option_d' => $validated['option_d'],
+            'correct_answer' => $validated['correct_answer'],
         ]);
 
         return redirect()

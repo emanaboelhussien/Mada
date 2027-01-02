@@ -75,6 +75,32 @@
                 <label class="admin-label">نص السؤال</label>
                 <input type="text" name="question_text" class="admin-input" required>
             </div>
+            <div class="admin-form-group">
+                <label class="admin-label">الخيار الأول</label>
+                <input type="text" name="option_a" class="admin-input" required>
+            </div>
+            <div class="admin-form-group">
+                <label class="admin-label">الخيار الثاني</label>
+                <input type="text" name="option_b" class="admin-input" required>
+            </div>
+            <div class="admin-form-group">
+                <label class="admin-label">الخيار الثالث</label>
+                <input type="text" name="option_c" class="admin-input" required>
+            </div>
+            <div class="admin-form-group">
+                <label class="admin-label">الخيار الرابع</label>
+                <input type="text" name="option_d" class="admin-input" required>
+            </div>
+            <div class="admin-form-group">
+                <label class="admin-label">الإجابة الصحيحة</label>
+                <select name="correct_answer" class="admin-input" required>
+                    <option value="">-- اختاري --</option>
+                    <option value="a">الخيار الأول</option>
+                    <option value="b">الخيار الثاني</option>
+                    <option value="c">الخيار الثالث</option>
+                    <option value="d">الخيار الرابع</option>
+                </select>
+            </div>
             <div class="form-card-actions">
                 <button type="submit" class="btn-modal-confirm">حفظ السؤال</button>
                 <button type="reset" class="btn-modal-cancel">إلغاء</button>
